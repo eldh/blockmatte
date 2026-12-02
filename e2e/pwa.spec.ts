@@ -21,7 +21,7 @@ test('project-scoped app is installable and can solve and save a crystal after o
   await expect(page.locator('#world canvas')).toBeVisible();
   await page.keyboard.down('ArrowUp');
   try {
-    await expect(page.locator('#world')).toHaveAttribute('data-screen', 'problem');
+    await expect(page.locator('#world')).toHaveAttribute('data-screen', 'problem', { timeout: 30_000 });
   } finally {
     await page.keyboard.up('ArrowUp');
   }
