@@ -34,7 +34,7 @@ CI anger `BASE_PATH=/blockmatte/`, så både JavaScript, CSS och favicon fungera
 - Världen fyller webbläsarfönstret. Gå med **WASD**, **piltangenter**, **klick eller ett kort tryck i världen**, eller mobilens pilknappar. Figuren hittar vägen runt hinder och över broar. En svepning eller ett avbrutet tryck startar ingen ny gångväg.
 - Gå fram till en kristall, så öppnas matteuppgiften automatiskt. Ingen E-tangent behövs. Stänger du en olöst uppgift behöver du gå bort från kristallen och tillbaka för att öppna den igen.
 - Hoppa med **mellanslag** eller **Hoppa**. Du kan gå och hoppa samtidigt, men kan inte dubbelhoppa eller hoppa genom vatten och fasta hinder.
-- Varje område har sex kristaller. Rätta svar öppnar nästa område och låser upp ett nytt utseende. Res vidare via portalen, belöningsrutan eller världskartan.
+- Varje område har sex kristaller. Rätta svar öppnar nästa område och låser upp ett nytt utseende. På belöningsskärmen går **Enter** till **Nästa plats** (eller **Utforska** när hela spelet är klart). Res också vidare via portalen eller världskartan.
 - När en plats är klar: välj den på **Karta**, öppna kartan igen och välj **Spela området igen**. Du får sex nya frågor på samma nivå. Träningsrundans kristaller sparas separat; upplåsta platser och kläder försvinner aldrig. Du kan också starta om direkt från belöningsrutan.
 - Håll utkik efter tre små hemligheter nära starten: ett dansande får, en svamp som hoppar med dig och en konfettistjärna. De är bara för skojs skull och påverkar inte matteframstegen.
 - Områdena har olika placeringar av stigar, vattendrag, broar och kristaller. De är större än skärmen och kameran följer spelaren på både dator och mobil.

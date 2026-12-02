@@ -3,6 +3,7 @@ import { createWorld } from './world';
 import { createInterface } from './interface';
 import { generateProblem, checkAnswer } from './math';
 import { editAnswer } from './answer';
+import { enterAction } from './keyboard';
 import {
   REGIONS,
   loadProgress,
@@ -305,9 +306,12 @@ function onKeyDown(event: KeyboardEvent) {
   if (event.key === 'Escape' && state.screen !== 'play' && state.screen !== 'error') {
     event.preventDefault();
     returnToWorld();
-  } else if (event.key === 'Enter' && state.screen === 'problem' && state.feedback === 'correct') {
-    event.preventDefault();
-    returnToWorld();
+  } else if (event.key === 'Enter') {
+    const action = enterAction(state.screen, state.feedback, event.target instanceof HTMLButtonElement);
+    if (action) {
+      event.preventDefault();
+      if (!event.repeat) handleAction(action);
+    }
   }
 }
 window.addEventListener('keydown', onKeyDown);
