@@ -23,15 +23,38 @@ npm run preview # Prova produktionsbygget lokalt
 
 `dist/` kan publiceras på en statisk webbserver. En modern webbläsare med WebGL 2 behövs. Hela spelbilden, inklusive menyer, knappar och matteuppgifter, renderas i WebGL. Inga externa typsnitt eller bildresurser hämtas. Om WebGL saknas visas ett felmeddelande; sparade framsteg påverkas inte.
 
+## Installera som app
+
+- **iPad/iPhone:** öppna spelet i Safari, välj **Dela → Lägg till på hemskärmen** och öppna det från den nya ikonen.
+- **Android:** välj **Installera app** eller **Lägg till på startskärmen** i webbläsarens meny.
+- **Dator:** använd installationsikonen i adressfältet eller webbläsarens **Installera Blockmatte**-meny när den finns.
+
+Öppna spelet med internet först och låt det ladda klart. Appen cachar sedan hela spelet, inklusive ikoner, och kan starta och spara framsteg offline. Ljudet skapas lokalt och kräver ingen nedladdning. Webbläsaren kan rensa offlinefiler vid platsbrist; öppna då spelet med nät igen.
+
+Uppdateringar hämtas i bakgrunden men avbryter aldrig en pågående runda. Stäng alla öppna Blockmatte-fönster och flikar och öppna appen igen för att använda en nedladdad uppdatering. Framstegen ligger kvar. Installation, cache och sparning följer den aktuella webbläsaren/profilen; en annan webbläsare har separat sparning.
+
+Appmanifestet och service workern genereras av `vite-plugin-pwa` för produktionsbyggen, inte utvecklingsservern. Appens ID, startsida och scope följer `BASE_PATH`, så den inte krockar med andra appar på samma GitHub Pages-domän. Ikonerna finns i `public/icons/`: redigerbart SVG-original, PNG i 192/512 px, en maskbar 512-px-ikon med motivet inom säkerhetsytan och en 180-px Apple touch-ikon.
+
+Kontrollera produktionsversionen i Chromium:
+
+```sh
+npx playwright install chromium
+BASE_PATH=/blockmatte/ npm run build
+npm run test:browser
+```
+
+Webbläsartesterna kontrollerar appens identitet/installationskrav, start och kristallösning offline samt att touchkontrollernas mellanrum inte skickar tryck till spelvärlden.
+
 ## Publicering och CI/CD
 
-GitHub Pages publicerar spelet från `.github/workflows/pages.yml`. Varje push till `master` kör `npm ci`, alla tester och TypeScript-/produktionsbygget. Bara ett godkänt bygge får deployas; vid fel ligger den tidigare publiceringen kvar. Pull requests mot `master` kontrolleras också, men publiceras inte. Workflowen kan även startas manuellt i GitHub Actions.
+GitHub Pages publicerar spelet från `.github/workflows/pages.yml`. Varje push till `master` kör `npm ci`, enhetstester, TypeScript-/produktionsbygge och Chromium-tester av PWA/offline och touchkontroller. Bara ett godkänt bygge får deployas; vid fel ligger den tidigare publiceringen kvar. Pull requests mot `master` kontrolleras också, men publiceras inte. Workflowen kan även startas manuellt i GitHub Actions.
 
 CI anger `BASE_PATH=/blockmatte/`, så både JavaScript, CSS och favicon fungerar under Pages-projektets sökväg. Lokalt är basadressen `/`. Deploy använder GitHubs tillfälliga Pages-token, utan egna deploynycklar.
 
 ## Spela
 
 - Världen fyller webbläsarfönstret. Gå med **WASD**, **piltangenter**, **klick eller ett kort tryck i världen**, eller mobilens pilknappar. Figuren hittar vägen runt hinder och över broar. En svepning eller ett avbrutet tryck startar ingen ny gångväg.
+- Pilarna har en skyddad yta även i mellanrummen och en bit runtomkring. Ett tryck där startar inte en gångväg i världen.
 - Gå fram till en kristall, så öppnas matteuppgiften automatiskt. Ingen E-tangent behövs. Stänger du en olöst uppgift behöver du gå bort från kristallen och tillbaka för att öppna den igen.
 - Hoppa med **mellanslag** eller **Hoppa**. Du kan gå och hoppa samtidigt, men kan inte dubbelhoppa eller hoppa genom vatten och fasta hinder.
 - Varje område har sex kristaller. Rätta svar öppnar nästa område och låser upp ett nytt utseende. På belöningsskärmen går **Enter** till **Nästa plats** (eller **Utforska** när hela spelet är klart). Res också vidare via portalen eller världskartan.
@@ -42,6 +65,7 @@ CI anger `BASE_PATH=/blockmatte/`, så både JavaScript, CSS och favicon fungera
 - Fel svar kostar inget. Ledtrådar finns alltid, och rätta svar förklaras. Ingen tidspress eller förlorade liv.
 - **Öva matte** ger nya övningar på det aktuella områdets nivå utan att påverka kristallerna.
 - Decimalsvar kan skrivas med komma eller punkt. Skriv endast talet, utan enhet. Tryck **Enter** eller **Kolla svaret**. På iPad och andra pekskärmar finns ett inbyggt siffertangentbord med komma, sudda och rensa. Systemtangentbordet öppnas inte. Frågan kan scrollas medan sifferknapparna ligger kvar, även i liggande mobilvy.
+- **Ljud på/av** styr både effekter och ett eget, lugnt ljudlandskap med glesa pianoliknande toner, mjuka ackord och svagt vindbrus. Musiken startar efter första interaktionen och pausas när appen ligger i bakgrunden. Ingen musik eller inspelning från Minecraft används.
 
 | Område | Matematik |
 | --- | --- |
@@ -65,6 +89,7 @@ Framsteg, slumpfrö, träningsrundor, valt område, ljudinställning och utseend
 - `src/interface.ts`: WebGL-renderat gränssnitt med pekstyrning och scrollbara menyer. Text och paneler rasteriseras till en textur enbart när de ändras och komponeras med världen i WebGL.
 - `src/math.ts`: deterministiska uppgifter, ledtrådar, förklaringar och strikt svarstolkning.
 - `src/answer.ts`: inmatning och redigering från spelets siffertangentbord.
+- `src/soundscape.ts`: procedurgenererad originalmusik och effekter via en gemensam Web Audio-graf, med tyst start och bakgrundspaus.
 - `src/progress.ts`: områden, upplåsning, belöningar och validerad sparning. Befintliga sparningar fungerar även efter uppdateringen.
 - `src/main.ts`: kopplingen mellan värld, gränssnitt, matematik och progression.
 - `src/style.css`: endast helskärmsyta, osynliga tillgänglighetskontroller och felmeddelande när WebGL saknas.

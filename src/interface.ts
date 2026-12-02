@@ -214,6 +214,8 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
       if (cell >= 36) {
         const x = left;
         const y = bottom - cell * 3 - 8;
+        const safePadding = 16;
+        blockers.push({ x: x - safePadding, y: y - safePadding, w: cell * 3 + 8 + safePadding * 2, h: cell * 3 + 8 + safePadding * 2 });
         button('move:up', '↑', { x: x + cell + 4, y, w: cell, h: cell }, { size: 24, accessible: 'Gå framåt, håll ned' });
         button('move:left', '←', { x, y: y + cell + 4, w: cell, h: cell }, { size: 24, accessible: 'Gå åt vänster, håll ned' });
         button('move:right', '→', { x: x + (cell + 4) * 2, y: y + cell + 4, w: cell, h: cell }, { size: 24, accessible: 'Gå åt höger, håll ned' });
@@ -331,7 +333,8 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
         ['Ta det i din takt', 'Ledtrådar hjälper dig vidare och det är helt okej att prova igen. Välj Öva matte för att träna utan att samla kristaller.'],
         ['Spela en plats igen', 'När du har klarat en plats kan du återvända via kartan och välja Spela området igen. Alla sex kristaller får nya frågor, men dina kläder och upplåsta platser finns kvar.'],
         ['En resa med 48 kristaller', 'Sex lösta kristaller öppnar nästa plats och en ny klädsel. Karta visar din resa. Kläder låter dig byta stil. Framstegen sparas automatiskt i den här webbläsaren.'],
-        ['Pausa när du vill', 'Öppna en meny för att pausa. Stäng med krysset eller Escape. Ljudet kan slås av och på uppe i hörnet.'],
+        ['Lugn musik', 'Mjuka toner och ett svagt vindbrus börjar när du spelar. Ljudknappen stänger av både musik och ljudeffekter. Allt ljud pausas när appen ligger i bakgrunden.'],
+        ['Pausa när du vill', 'Öppna en meny för att pausa spelet. Stäng med krysset eller Escape.'],
       ];
       for (const [heading, body] of instructions) {
         y = wrap(heading, x, y, w, 21, COLORS.forest, 800) + 6;

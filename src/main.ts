@@ -4,6 +4,7 @@ import { createInterface } from './interface';
 import { generateProblem, checkAnswer } from './math';
 import { editAnswer } from './answer';
 import { enterAction } from './keyboard';
+import { createSoundscape } from './soundscape';
 import {
   REGIONS,
   loadProgress,
@@ -52,7 +53,7 @@ let activeChallenge: string | null = null;
 let pendingCelebration = false;
 let practiceSeed = Date.now() >>> 0;
 let toastTimer = 0;
-let audio: AudioContext | undefined;
+const soundscape = createSoundscape(progress.sound, () => toast('Ljud kunde inte startas. Du kan fortsätta spela utan ljud.'));
 
 const ui = createInterface(container, {
   onAction: handleAction,
@@ -105,35 +106,6 @@ function persist() {
   }
 }
 
-function playTone(success: boolean) {
-  if (!progress.sound) return;
-  try {
-    audio ??= new AudioContext();
-    void audio.resume();
-    const notes = success ? [523.25, 659.25, 783.99] : [392];
-    notes.forEach((frequency, index) => {
-      const oscillator = audio!.createOscillator();
-      const gain = audio!.createGain();
-      const start = audio!.currentTime + index * 0.09;
-      oscillator.type = 'sine';
-      oscillator.frequency.value = frequency;
-      gain.gain.setValueAtTime(0, start);
-      gain.gain.linearRampToValueAtTime(0.08, start + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.3);
-      oscillator.connect(gain);
-      gain.connect(audio!.destination);
-      oscillator.start(start);
-      oscillator.stop(start + 0.31);
-      oscillator.onended = () => {
-        oscillator.disconnect();
-        gain.disconnect();
-      };
-    });
-  } catch {
-    toast('Ljud kunde inte startas. Du kan fortsätta spela utan ljud.');
-  }
-}
-
 function openProblem(problem: MathProblem, id: string | null) {
   activeChallenge = id;
   state.problem = problem;
@@ -158,13 +130,13 @@ function submitAnswer() {
       answer.focus({ preventScroll: true });
       answer.select();
     }
-    playTone(false);
+    soundscape.playEffect(false);
     return;
   }
 
   state.feedback = 'correct';
   answer.blur();
-  playTone(true);
+  soundscape.playEffect(true);
   if (activeChallenge !== null) {
     const result = completeChallenge(progress, activeChallenge);
     pendingCelebration = result.levelUp;
@@ -244,9 +216,10 @@ function handleAction(action: string) {
       break;
     case 'sound':
       progress.sound = !progress.sound;
+      soundscape.setEnabled(progress.sound);
       persist();
       refresh();
-      if (progress.sound) playTone(true);
+      if (progress.sound) soundscape.playEffect(true);
       break;
     case 'practice':
       practiceSeed++;
@@ -320,7 +293,7 @@ try {
   world = createWorld(container, {
     onInteract: onApproach,
     onRender: renderer => ui.render(renderer),
-    onSecret: message => { toast(message); playTone(true); },
+    onSecret: message => { toast(message); soundscape.playEffect(true); },
   });
   if (progress.region !== 0) world.setRegion(progress.region);
   world.setAvatar(progress.skin);
@@ -345,6 +318,6 @@ if (import.meta.hot) {
     window.removeEventListener('pagehide', persist);
     world?.dispose();
     ui.dispose();
-    void audio?.close();
+    soundscape.dispose();
   });
 }

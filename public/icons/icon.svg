@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#285d45"/>
+  <g fill="#356e50">
+    <path d="M24 48h48v48H24zM416 24h64v64h-64zM32 400h40v40H32zM432 416h48v48h-48z"/>
+    <path d="M104 32h24v24h-24zM456 144h24v24h-24zM56 272h16v16H56zM368 456h24v24h-24z"/>
+  </g>
+  <path fill="#183f32" d="m256 264 168 84-168 84-168-84z"/>
+  <path fill="#a4784b" d="m96 248 160 80v80L96 328z"/>
+  <path fill="#775738" d="m256 328 160-80v80l-160 80z"/>
+  <path fill="#8ac85d" d="m256 168 160 80-160 80-160-80z"/>
+  <path fill="#a6df76" d="m256 168 80 40-160 80-80-40z"/>
+  <path fill="#5e9d4c" d="m96 248 160 80v24l-48-24v16l-32-16v-16l-80-40z"/>
+  <path fill="#407b40" d="m256 328 160-80v24l-64 32v16l-32 16v-16l-64 32z"/>
+  <path fill="#c79a65" d="m112 288 24 12v16l-24-12zM208 352l24 12v16l-24-12z"/>
+  <path fill="#5b432f" d="m288 352 24-12v16l-24 12zM368 312l24-12v16l-24 12z"/>
+  <path fill="#659d4d" d="m256 220 56 28-56 28-56-28z"/>
+  <path fill="#c2ffff" d="m256 92 44 44-44 76-44-76z"/>
+  <path fill="#67e2e1" d="m256 92 44 44h-44z"/>
+  <path fill="#319fae" d="m300 136-44 76v-76z"/>
+  <path fill="#8bf5ed" d="m212 136 44 76v-76z"/>
+  <path fill="#fff9e9" d="M240 238h32v16h16v24h-16v16h-32v-16h-16v-24h16z"/>
+</svg>
