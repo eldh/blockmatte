@@ -310,6 +310,80 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
   const projected = new THREE.Vector3();
   const transform = new THREE.Object3D();
 
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const victory = new THREE.InstancedMesh(box, material('#ffffff'), 64);
+  victory.name = 'answer-victory-confetti';
+  victory.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  victory.frustumCulled = false;
+  victory.visible = false;
+  scene.add(victory);
+  const victoryVelocity = new Float32Array(64 * 3);
+  const victoryColor = new THREE.Color();
+  let victoryElapsed = 0;
+  let victoryDuration = 0;
+  let victoryLevel = false;
+  let victoryX = 0;
+  let victoryZ = 0;
+
+  function clearVictory() {
+    victoryDuration = 0;
+    victory.visible = false;
+    leftArm.rotation.z = rightArm.rotation.z = 0;
+    avatar.position.y = 0.14 + jumpHeight;
+  }
+
+  function celebrate(level: boolean) {
+    clearVictory();
+    if (paused || disposed || reducedMotion.matches) return;
+    victoryLevel = level;
+    victoryElapsed = 0;
+    victoryDuration = level ? 4 : 2;
+    victoryX = x;
+    victoryZ = z;
+    victory.count = level ? 64 : 24;
+    for (let i = 0; i < victory.count; i++) {
+      const angle = i * 2.399963229728653 + secretRegion * 0.6;
+      const speed = (level ? 1.1 : 0.8) + (i % 5) * 0.24;
+      victoryVelocity[i * 3] = Math.cos(angle) * speed;
+      victoryVelocity[i * 3 + 1] = (level ? 5 : 3.2) + (i % 4) * 0.3;
+      victoryVelocity[i * 3 + 2] = Math.sin(angle) * speed;
+      victory.setColorAt(i, victoryColor.setHSL((secretRegion / THEMES.length + (i % 4) * 0.16) % 1, 0.85, 0.65));
+    }
+    if (victory.instanceColor) victory.instanceColor.needsUpdate = true;
+    animateVictory(0);
+    requestFrame();
+  }
+
+  function animateVictory(dt: number) {
+    if (!victoryDuration) return;
+    victoryElapsed += dt;
+    if (reducedMotion.matches || victoryElapsed >= victoryDuration) { clearVictory(); return; }
+    victory.visible = true;
+    const gesture = Math.sin(Math.min(1, victoryElapsed / 0.9) * Math.PI);
+    leftArm.rotation.z = -gesture * 2.4;
+    rightArm.rotation.z = gesture * 2.4;
+    // A visual hop only: physical jumping and collision remain player-controlled.
+    if (jumpHeight === 0 && jumpVelocity === 0) avatar.position.y += gesture * 0.28;
+    for (let i = 0; i < victory.count; i++) {
+      const secondWave = victoryLevel && i >= 32;
+      const age = victoryElapsed - (secondWave ? 1.3 : 0);
+      const lifetime = victoryLevel ? 2.7 : 2;
+      const active = age >= 0 && age < lifetime;
+      const t = Math.max(0, age);
+      const side = victoryLevel ? (secondWave ? 0.65 : -0.65) : 0;
+      transform.position.set(victoryX + side + victoryVelocity[i * 3] * t,
+        Math.max(0.18, 1 + victoryVelocity[i * 3 + 1] * t - 2.8 * t * t),
+        victoryZ + victoryVelocity[i * 3 + 2] * t);
+      transform.rotation.set(t * 3 + i, t * 2, t * 4);
+      const size = active ? 0.16 * Math.min(1, (lifetime - age) * 2) : 0;
+      transform.scale.set(size, size * (secretRegion % 2 ? 0.45 : 1), size);
+      transform.updateMatrix();
+      victory.setMatrixAt(i, transform.matrix);
+    }
+    victory.instanceMatrix.needsUpdate = true;
+    transform.rotation.set(0, 0, 0);
+  }
+
   function walkable(px: number, pz: number) {
     if (!isTerrainWalkable(layout, px, pz)) return false;
     for (let i = 0; i < obstacles.length; i++) {
@@ -771,6 +845,7 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
       }
       if (unlocked) portalVeilMaterial.opacity = 0.3 + Math.sin(time * 2) * 0.08;
       animateSecrets(dt);
+      animateVictory(dt);
     }
     if (!paused) nearChallenge(true);
     renderer.info.reset();
@@ -837,6 +912,7 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
   function setRegion(index: number) {
     const region = Math.max(0, Math.min(THEMES.length - 1, Math.floor(Number.isFinite(index) ? index : 0)));
     clearInput();
+    clearVictory();
     solved.clear();
     layout = getRegionLayout(region);
     x = layout.spawn.x;
@@ -869,11 +945,15 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
       requestFrame();
     },
     setSolved,
+    celebrate,
     setPaused(value) {
       paused = value;
       clearInput();
       lastTime = 0;
-      if (paused) leftArm.rotation.x = rightArm.rotation.x = leftLeg.rotation.x = rightLeg.rotation.x = 0;
+      if (paused) {
+        clearVictory();
+        leftArm.rotation.x = rightArm.rotation.x = leftLeg.rotation.x = rightLeg.rotation.x = 0;
+      }
       requestFrame();
     },
     setInput(horizontal, vertical) {
@@ -902,6 +982,7 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
       canvas.removeEventListener('lostpointercapture', onPointerCancel);
       scenery.traverse((object) => { if (object instanceof THREE.InstancedMesh) object.dispose(); });
       confetti.dispose();
+      victory.dispose();
       for (const geometry of geometries) geometry.dispose();
       for (const mat of materials) mat.dispose();
       sunlight.shadow.dispose();

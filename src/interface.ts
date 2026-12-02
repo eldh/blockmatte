@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { REGIONS, totalSolved, unlockedRegion } from './progress';
 import type { GameInterface, InterfaceCallbacks, InterfaceState } from './types';
+import { FESTIVALS } from './festivals';
+import { createFestivalStage } from './festival-stage';
 
 type Rect = { x: number; y: number; w: number; h: number };
 type Hit = Rect & { action: string; label: string; disabled: boolean };
@@ -71,6 +73,24 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
   const pointers = new Map<number, Pointer>();
   const keyboardMoves = new Set<string>();
   const mirrors = new Map<string, HTMLButtonElement>();
+  const festivalStage = createFestivalStage(callbacks.onInvalidate);
+  let stageRect: Rect | null = null;
+  let stageClip: Rect | null = null;
+
+  function rewardMeaning(): string {
+    if (!state) return '';
+    if (state.practice) return 'Övning klar! Du tränar utan att samla kristaller.';
+    const solved = (state.roundSolved ?? state.progress.solved[state.progress.region]).length;
+    const remaining = Math.max(0, 6 - solved);
+    return `${solved}/6 ${state.roundSolved !== null ? 'frågor i träningsrundan' : 'kristaller lyser'}. ${remaining ? `${remaining} kvar till ${FESTIVALS[state.progress.region].name}!` : `${FESTIVALS[state.progress.region].name} väntar!`}`;
+  }
+  function reserveStage(x: number, y: number, w: number, full: boolean): number {
+    const h = Math.min(full ? 230 : 160, w * 0.62);
+    stageRect = { x, y, w, h };
+    stageClip = contentClip;
+    box(stageRect, '#e6f0df');
+    return y + h + 16;
+  }
 
   function invalidate(): void {
     if (disposed) return;
@@ -189,12 +209,12 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
     const compact = area.w < 700;
     const left = area.x + 12;
     const top = area.y + 12;
-    const card = { x: left, y: top, w: compact ? area.w - 24 : 280, h: replay ? 104 : 84 };
+    const card = { x: left, y: top, w: compact ? area.w - 24 : 310, h: 110 };
     box(card, 'rgba(255,249,233,0.93)');
     blockers.push(card);
     text(region.name, left + 14, top + 10, 20, COLORS.ink, 800);
-    text(`${roundSolved.length}/6 kristaller   ·   ${totalSolved(state.progress)}/48 totalt`, left + 14, top + 40, 14, COLORS.muted);
-    if (replay) text('Träningsrunda', left + 14, top + 62, 13, COLORS.forest, 700);
+    text(`${roundSolved.length}/6 ${replay ? 'träningsfrågor' : 'kristaller'}   ·   ${totalSolved(state.progress)}/48 totalt`, left + 14, top + 40, compact ? 12 : 14, COLORS.muted);
+    text(`Fest: ${FESTIVALS[state.progress.region].name}`, left + 14, top + 64, compact ? 12 : 13, COLORS.forest, 700);
     const barWidth = card.w - 28;
     ctx.fillStyle = '#c9d7bb';
     ctx.fillRect(left + 14, top + card.h - 18, barWidth, 6);
@@ -279,8 +299,12 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
       }
       if (state.feedback === 'wrong') y = wrap('Nästan! Ta en lugn titt till. Du kan alltid få en ledtråd.', x, y, w, 20, COLORS.danger, 600) + 14;
       if (state.feedback === 'correct') {
+        const festival = FESTIVALS[state.progress.region];
         y = wrap('Rätt! Snyggt tänkt!', x, y, w, 22, COLORS.forest, 800) + 8;
-        y = wrap(problem.explanation, x, y, w, 20) + 12;
+        y = wrap(problem.explanation, x, y, w, 20) + 16;
+        y = wrap(rewardMeaning(), x, y, w, 16, COLORS.forest, 700) + 10;
+        y = wrap(festival.cheers[state.practice ? 0 : state.rewardSerial % festival.cheers.length], x, y, w, 19, COLORS.forest, 800) + 10;
+        y = reserveStage(x, y, w, false);
       } else {
         button('hint', state.hint ? 'Dölj ledtråd' : 'Visa ledtråd', { x, y, w: Math.min(190, w), h: 46 });
         y += 58;
@@ -311,7 +335,7 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
       const columns = compact ? 1 : 2;
       const gap = 14;
       const cw = (w - gap * (columns - 1)) / columns;
-      const ch = 168;
+      const ch = 228;
       const unlocked = unlockedRegion(state.progress);
       REGIONS.forEach((region, index) => {
         const cx = x + index % columns * (cw + gap);
@@ -321,7 +345,8 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
         ctx.fillStyle = region.color;
         ctx.fillRect(cx + 2, cy + 2, 7, ch - 4);
         text(`${index + 1}. ${region.name}`, cx + 17, cy + 12, 18, COLORS.ink, 800);
-        wrap(region.topic, cx + 17, cy + 42, cw - 32, 14, COLORS.muted);
+        const afterTopic = wrap(region.topic, cx + 17, cy + 42, cw - 32, 14, COLORS.muted);
+        wrap(`Fest: ${FESTIVALS[index].name}`, cx + 17, afterTopic + 8, cw - 32, 15, COLORS.forest, 700);
         button(`region:${index}`, locked ? (index === unlocked + 1 ? 'Nästa plats · låst' : 'Låst') : `${state!.progress.solved[index].length}/6 kristaller · ${index === state!.progress.region ? 'Här är du' : 'Res hit'}`, { x: cx + 14, y: cy + ch - 56, w: cw - 28, h: 44 }, { disabled: locked, selected: index === state!.progress.region, accessible: `${region.name}, ${locked ? 'låst' : `${state!.progress.solved[index].length} av 6 kristaller, res hit`}` });
       });
       y += Math.ceil(REGIONS.length / columns) * (ch + gap);
@@ -341,14 +366,24 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
         y = wrap(body, x, y, w, 17) + 22;
       }
     } else if (state.screen === 'celebration') {
-      const finished = totalSolved(state.progress) === 48;
-      const next = REGIONS[unlockedRegion(state.progress)];
-      y = wrap(finished ? 'Alla 48 kristaller lyser!' : 'En ny värld väntar!', x, y, w, 30, COLORS.forest, 800) + 16;
-      y = wrap(finished ? 'Du är Himmelstornets mattehjälte! Du har utforskat alla åtta platser och löst varenda kristall.' : `Fantastiskt jobbat! Nu kan du utforska ${next.name} och fortsätta ditt äventyr.`, x, y, w, 20) + 22;
-      avatar(finished ? 'royal' : next.skin, x + w / 2 - 32, y, 4);
-      y += 112;
-      y = wrap(`Din nya klädsel: ${finished ? REGIONS[7].skinName : next.skinName}`, x, y, w, 22, COLORS.ink, 800) + 14;
-      y = wrap(finished ? 'Fortsätt upptäcka världen, byt kläder eller öva dina favoritproblem.' : 'Du hittar alla dina upplåsta kläder i garderoben.', x, y, w, 18, COLORS.muted) + 12;
+      const region = state.progress.region;
+      const festival = FESTIVALS[region];
+      const finished = !state.celebrationReplay && region === REGIONS.length - 1 && totalSolved(state.progress) === 48;
+      const next = REGIONS[region + 1];
+      y = wrap(state.celebrationReplay ? `${REGIONS[region].name} klarat igen!` : finished ? 'Alla 48 kristaller lyser!' : 'Sex kristaller – dags för fest!', x, y, w, 28, COLORS.forest, 800) + 12;
+      y = wrap(festival.name, x, y, w, 24, COLORS.forest, 800) + 8;
+      y = wrap(festival.description, x, y, w, 19) + 14;
+      y = reserveStage(x, y, w, true);
+      if (state.celebrationReplay) {
+        y = wrap('Sex nya frågor lösta! Dina kläder och upplåsta platser finns kvar.', x, y, w, 19) + 12;
+      } else if (finished) {
+        y = wrap('Du är Himmelstornets mattehjälte! Alla åtta platser firar dig. Fortsätt utforska eller spela en plats igen.', x, y, w, 20) + 14;
+      } else if (next) {
+        y = wrap(`Upplåst: ${next.name} och ${next.skinName}!`, x, y, w, 21, COLORS.ink, 800) + 12;
+        avatar(next.skin, x + w / 2 - 24, y, 3);
+        y += 86;
+      }
+      if (next) y = wrap(`Nästa plats: ${next.name}. ${FESTIVALS[region + 1].teaser}`, x, y, w, 17, COLORS.muted) + 16;
       button('replay', 'Spela området igen', { x, y, w, h: 48 }, { accessible: `Spela ${REGIONS[state.progress.region].name} igen med nya frågor` });
       y += 60;
     } else if (state.screen === 'error') {
@@ -407,7 +442,7 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
     } else if (state.screen === 'celebration') {
       const bw = (clip.w - 10) / 2;
       button('wardrobe', 'Kläder', { x: clip.x, y: fy, w: bw, h: 48 });
-      button('next', totalSolved(state.progress) === 48 ? 'Utforska' : 'Nästa plats', { x: clip.x + bw + 10, y: fy, w: bw, h: 48 }, { primary: true });
+      button('next', state.progress.region === REGIONS.length - 1 ? 'Utforska' : 'Nästa plats', { x: clip.x + bw + 10, y: fy, w: bw, h: 48 }, { primary: true });
     }
     modalScrollArea = clip;
   }
@@ -423,6 +458,8 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
     scrollActions.clear();
     modal = null;
     modalScrollArea = null;
+    stageRect = null;
+    stageClip = null;
     const area = visibleArea();
     if (state.screen === 'play') hud(area);
     else modalContent(area);
@@ -486,8 +523,8 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
       mirror.disabled = hit.disabled;
     }
     semantics.setAttribute('aria-label', state?.screen === 'play' ? 'Spelkontroller' : 'Öppen spelmeny');
-    const announcement = state?.screen === 'problem' && state.problem ? `${state.practice ? 'Övning. ' : ''}${state.problem.title}. ${state.problem.prompt} ${state.feedback === 'correct' ? `Rätt! ${state.problem.explanation}` : state.feedback === 'wrong' ? 'Inte riktigt. Försök igen, eller be om en ledtråd.' : ''}${state.hint ? ` Ledtråd: ${state.problem.hint}` : ''}` :
-      state?.screen === 'error' ? state.error : state?.screen === 'celebration' ? (totalSolved(state.progress) === 48 ? 'Alla 48 kristaller lyser! Du är en mattehjälte!' : `${REGIONS[unlockedRegion(state.progress)].name} och en ny klädsel är upplåsta!`) :
+    const announcement = state?.screen === 'problem' && state.problem ? `${state.practice ? 'Övning. ' : ''}${state.problem.title}. ${state.problem.prompt} ${state.feedback === 'correct' ? `Rätt! ${state.problem.explanation} ${rewardMeaning()} ${FESTIVALS[state.progress.region].cheers[state.practice ? 0 : state.rewardSerial % 2]}` : state.feedback === 'wrong' ? 'Inte riktigt. Försök igen, eller be om en ledtråd.' : ''}${state.hint ? ` Ledtråd: ${state.problem.hint}` : ''}` :
+      state?.screen === 'error' ? state.error : state?.screen === 'celebration' ? `${state.celebrationReplay ? `${REGIONS[state.progress.region].name} klarat igen! Dina upplåsta kläder finns kvar.` : state.progress.region === REGIONS.length - 1 ? 'Alla 48 kristaller lyser! Du är en mattehjälte!' : `${REGIONS[state.progress.region + 1].name} och ${REGIONS[state.progress.region + 1].skinName} är upplåsta!`} ${FESTIVALS[state.progress.region].name}. ${FESTIVALS[state.progress.region].description}` :
       `${state?.screen === 'map' ? 'Karta. ' : state?.screen === 'wardrobe' ? 'Dina äventyrskläder. ' : state?.screen === 'help' ? 'Så spelar du. ' : ''}${state?.toast ?? ''}`;
     if (live.textContent !== announcement) live.textContent = announcement;
   }
@@ -624,6 +661,8 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
         focused = '';
       }
       state = { ...next };
+      const rewarding = next.screen === 'celebration' || (next.screen === 'problem' && next.feedback === 'correct');
+      festivalStage.setReward(rewarding ? `${next.screen}:${next.rewardSerial}:${next.progress.region}` : '', next.progress.region, next.screen === 'celebration');
       invalidate();
     },
     render(renderer): void {
@@ -650,6 +689,7 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
       renderer.clearDepth();
       renderer.render(scene, camera);
       renderer.autoClear = autoClear;
+      if (stageRect && stageClip) festivalStage.render(renderer, stageRect, stageClip, width, height);
     },
     dispose(): void {
       clearPointers();
@@ -672,6 +712,7 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
       geometry.dispose();
       material.dispose();
       texture.dispose();
+      festivalStage.dispose();
     },
   };
 }

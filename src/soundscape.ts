@@ -5,6 +5,12 @@ const MELODIES = [
   [69, 0, 72, 0, 0, 76, 0, 72],
   [69, 0, 0, 72, 0, 76, 67, 0],
 ];
+const FANFARES = [
+  [72, 76, 79, 76, 79, 84], [74, 78, 81, 78, 81, 86],
+  [60, 67, 72, 76, 79, 84], [72, 77, 79, 77, 81, 84],
+  [76, 79, 83, 79, 83, 88], [74, 77, 81, 77, 81, 86],
+  [72, 79, 76, 79, 84, 79], [72, 76, 79, 84, 86, 88],
+];
 const frequency = (note: number) => 440 * 2 ** ((note - 69) / 12);
 
 /** Original, sparse ambient score. One audio graph; nothing is downloaded or rendered per frame. */
@@ -145,6 +151,20 @@ export function createSoundscape(initiallyEnabled: boolean, onError: () => void)
       if (!context || context.state !== 'running') return;
       const notes = success ? [72, 76, 79] : [67];
       notes.forEach((note, index) => voice(frequency(note), context!.currentTime + index * 0.09, 0.32, 0.12, false, master));
+    },
+    playCelebration(level: boolean, region: number) {
+      if (!enabled || document.hidden || disposed) return;
+      sync();
+      if (!context || context.state !== 'running') return;
+      const notes = FANFARES[region];
+      const count = level ? notes.length : 3;
+      const now = context.currentTime;
+      for (let i = 0; i < count; i++) {
+        voice(frequency(notes[i]), now + i * (level ? 0.16 : 0.1), level ? 0.65 : 0.4, 0.10, false, master);
+      }
+      if (level) {
+        for (const note of [48, 55, 60]) voice(frequency(note), now + 0.8, 1.1, 0.035, false, master);
+      }
     },
     dispose() {
       disposed = true;

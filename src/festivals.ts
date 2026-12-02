@@ -1,0 +1,10 @@
+export const FESTIVALS = [
+  { name: 'Fårens discoklubb', description: 'Fåren har tränat på sin segerdans. Nu är du hedersgäst!', teaser: 'Kan får dansa disco? Tänd sex kristaller och se själv!', cheers: ['Bää-riljant tänkt!', 'Fåret gör ett glädjeskutt för dig!'] },
+  { name: 'Kycklingarnas luftbalett', description: 'Kycklingarna har glömt att de inte kan flyga. Vilken tur!', teaser: 'Sex kristaller får kycklingarnas luftbalett att lyfta.', cheers: ['Kackel och applåder!', 'Ett litet svar. Ett stort kycklingskutt!'] },
+  { name: 'Morotsraketens uppskjutning', description: 'Tre, två, ett… moroten är redo för rymden!', teaser: 'I berget byggs en raket. Av en morot. Du får starta den!', cheers: ['Raketsmart!', 'En till kristall ger morotsraketen fart!'] },
+  { name: 'Kaktusarnas hula-hula', description: 'Taggiga vänner, mjuka danssteg. Kaktusfesten kan börja!', teaser: 'Kaktusarna övar på en mycket taggig segerdans.', cheers: ['Taggat och klart!', 'Kaktusen viftar med båda armarna!'] },
+  { name: 'Kristallernas rymdkarusell', description: 'Tyngdkraften tar rast. Kristallerna snurrar runt din seger!', teaser: 'Tänd alla sex och släpp loss grottans svävande kristaller.', cheers: ['Gnistrande tänkt!', 'En kristall gör en volt för dig!'] },
+  { name: 'Pingvinernas isparty', description: 'Pingvinerna glider in på festen. Ingen har med sig bromsar!', teaser: 'Sex kristaller bjuder in pingvinerna till isparty.', cheers: ['Iskallt klurigt!', 'Pingvinen applåderar med sina vingar!'] },
+  { name: 'Svamparnas studsfestival', description: 'Boing, boing, BOING! Svamparna har blivit studsbollar!', teaser: 'Här väntar världens kanske studsigaste svampfestival.', cheers: ['Boing! Du klarade det!', 'Svampen kan inte stå still av glädje!'] },
+  { name: 'Drakens konfettikalas', description: 'Draken sprutar inte eld. Bara konfetti! Hela himlen firar dig.', teaser: 'En vänlig drake sparar sitt allra knasigaste trick till finalen.', cheers: ['Drakbra tänkt!', 'Draken laddar för ett konfettibröl!'] },
+] as const;

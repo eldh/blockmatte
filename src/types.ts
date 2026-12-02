@@ -47,6 +47,7 @@ export interface GameWorld {
   setPaused(paused: boolean): void;
   setInput(x: number, z: number): void;
   jump(): void;
+  celebrate(level: boolean): void;
   requestRender(): void;
   getSnapshot(): WorldSnapshot;
   dispose(): void;
@@ -74,6 +75,8 @@ export interface InterfaceState {
   practice: boolean;
   toast: string;
   error: string;
+  rewardSerial: number;
+  celebrationReplay: boolean;
 }
 
 export interface GameInterface {

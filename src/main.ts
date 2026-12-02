@@ -9,7 +9,6 @@ import {
   REGIONS,
   loadProgress,
   saveProgress,
-  totalSolved,
   unlockedRegion,
   completeChallenge,
   activeSolved,
@@ -45,6 +44,8 @@ const state: InterfaceState = {
   practice: false,
   toast: '',
   error: '',
+  rewardSerial: 0,
+  celebrationReplay: !!progress.replays[progress.region],
 };
 answer.readOnly = state.touch;
 answer.inputMode = state.touch ? 'none' : 'decimal';
@@ -71,6 +72,7 @@ function refresh() {
 }
 
 function showScreen(screen: Screen) {
+  if (screen === 'celebration' && state.screen !== screen) soundscape.playCelebration(true, progress.region);
   state.screen = screen;
   world?.setPaused(screen !== 'play');
   if (screen !== 'problem') answer.blur();
@@ -78,6 +80,8 @@ function showScreen(screen: Screen) {
 }
 
 function returnToWorld() {
+  const reward = state.screen === 'celebration' ? true :
+    state.screen === 'problem' && state.feedback === 'correct' ? false : null;
   state.problem = null;
   activeChallenge = null;
   answer.blur();
@@ -86,6 +90,7 @@ function returnToWorld() {
     showScreen('celebration');
   } else {
     showScreen('play');
+    if (reward !== null) world?.celebrate(reward);
     container.focus({ preventScroll: true });
   }
 }
@@ -136,14 +141,13 @@ function submitAnswer() {
 
   state.feedback = 'correct';
   answer.blur();
-  soundscape.playEffect(true);
+  state.rewardSerial++;
+  soundscape.playCelebration(false, progress.region);
   if (activeChallenge !== null) {
     const result = completeChallenge(progress, activeChallenge);
-    pendingCelebration = result.levelUp;
+    pendingCelebration = result.firstSolve && activeSolved(progress).length === 6;
+    state.celebrationReplay = !!progress.replays[progress.region];
     world?.setSolved(activeSolved(progress));
-    if (progress.replays[progress.region] && activeSolved(progress).length === 6) {
-      toast('Alla sex klara igen! Starta en ny träningsrunda från kartan när du vill.');
-    }
     persist();
   }
   refresh();
@@ -155,6 +159,7 @@ function travel(index: number) {
   activeChallenge = null;
   state.problem = null;
   pendingCelebration = false;
+  state.celebrationReplay = !!progress.replays[index];
   world?.setRegion(index);
   world?.setAvatar(progress.skin);
   world?.setSolved(activeSolved(progress));
@@ -243,8 +248,11 @@ function handleAction(action: string) {
       if (state.screen === 'play') world?.jump();
       break;
     case 'next':
-      if (totalSolved(progress) === 48) returnToWorld();
-      else travel(Math.min(REGIONS.length - 1, progress.region + 1));
+      if (progress.region === REGIONS.length - 1) returnToWorld();
+      else {
+        travel(progress.region + 1);
+        world?.celebrate(true);
+      }
       break;
   }
 }

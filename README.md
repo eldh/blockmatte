@@ -43,7 +43,7 @@ BASE_PATH=/blockmatte/ npm run build
 npm run test:browser
 ```
 
-Webbläsartesterna kontrollerar appens identitet/installationskrav, start och kristallösning offline samt att touchkontrollernas mellanrum inte skickar tryck till spelvärlden.
+Webbläsartesterna kontrollerar appens identitet/installationskrav, start och kristallösning offline, touchkontrollernas mellanrum samt att både en första områdesfinal och en träningsfinal kan firas och lämnas direkt med Enter utan att förlora framsteg.
 
 ## Publicering och CI/CD
 
@@ -66,6 +66,9 @@ CI anger `BASE_PATH=/blockmatte/`, så både JavaScript, CSS och favicon fungera
 - **Öva matte** ger nya övningar på det aktuella områdets nivå utan att påverka kristallerna.
 - Decimalsvar kan skrivas med komma eller punkt. Skriv endast talet, utan enhet. Tryck **Enter** eller **Kolla svaret**. På iPad och andra pekskärmar finns ett inbyggt siffertangentbord med komma, sudda och rensa. Systemtangentbordet öppnas inte. Frågan kan scrollas medan sifferknapparna ligger kvar, även i liggande mobilvy.
 - **Ljud på/av** styr både effekter och ett eget, lugnt ljudlandskap med glesa pianoliknande toner, mjuka ackord och svagt vindbrus. Musiken startar efter första interaktionen och pausas när appen ligger i bakgrunden. Ingen musik eller inspelning från Minecraft används.
+- **Fira dina framsteg:** rätta svar får en liten animerad blockmaskot, en områdesspecifik ljudsignatur och konfetti när du återvänder till världen. Förklaringen visas före belöningen och du kan fortsätta direkt.
+- **Sex kristaller blir en fest:** varje område har ett eget finalnummer och kartan visar vad som väntar. Fårdisco, kycklingbalett, morotsraketer, kaktusdans, kristallkarusell, pingvinparty, studssvampar och en konfettidrake följer med på resan. Även en avslutad träningsrunda får en fest, utan att låsa upp samma belöningar igen.
+- Firandet kräver inga snabba svar eller felfria sviter. Systeminställningen **Minska rörelse** visar stilla maskoter i stället för animationer och stänger av segerkonfettin i världen.
 
 | Område | Matematik |
 | --- | --- |
@@ -87,6 +90,8 @@ Framsteg, slumpfrö, träningsrundor, valt område, ljudinställning och utseend
 - `src/layouts.ts`: åtta områdeslayouter; samma terrängdefinition används för grafik, vatten, broar och framkomlighet.
 - `src/world.ts`: ortografisk top-down-värld, instansritade block, kollisionskontroll, klickvägar, hopp, automatiska kristaller och mjukt följande kamera.
 - `src/interface.ts`: WebGL-renderat gränssnitt med pekstyrning och scrollbara menyer. Text och paneler rasteriseras till en textur enbart när de ändras och komponeras med världen i WebGL.
+- `src/festival-stage.ts`: åtta originalbyggda blockmaskotar i en separat, klippt WebGL-scen; återanvända resurser och tidsbegränsade animationer.
+- `src/festivals.ts`: områdenas festnamn, försmak och uppmuntran.
 - `src/math.ts`: deterministiska uppgifter, ledtrådar, förklaringar och strikt svarstolkning.
 - `src/answer.ts`: inmatning och redigering från spelets siffertangentbord.
 - `src/soundscape.ts`: procedurgenererad originalmusik och effekter via en gemensam Web Audio-graf, med tyst start och bakgrundspaus.
@@ -94,6 +99,6 @@ Framsteg, slumpfrö, träningsrundor, valt område, ljudinställning och utseend
 - `src/main.ts`: kopplingen mellan värld, gränssnitt, matematik och progression.
 - `src/style.css`: endast helskärmsyta, osynliga tillgänglighetskontroller och felmeddelande när WebGL saknas.
 
-Block med samma material ritas i instanser. Skuggorna beräknas vid områdesbyte, pixelkvoten begränsas till 2 och rendering pausas när en meny är öppen eller fliken är dold. Menyer ritas om vid inmatning, inte kontinuerligt. Ett osynligt HTML-inmatningsfält hanterar datorns tangentbord; på touch används WebGL-knappar och ett skrivskyddat fält utan systemtangentbord. Semantiska kontroller stöder tangentbord/skärmläsare; allt synligt i spelet ligger i WebGL-canvasen.
+Block med samma material ritas i instanser. Skuggorna beräknas vid områdesbyte och pixelkvoten begränsas till 2. Världssimuleringen pausas i menyer, och all rendering pausas när fliken är dold. Menytexturen ritas om vid inmatning, inte per animationsbild. Belöningsscenen animeras separat i högst 2,5 sekunder efter ett svar och 4 sekunder vid en final, sedan stannar även dess renderloop. Segerkonfettin i världen använder högst 64 återanvända instanser. Ett osynligt HTML-inmatningsfält hanterar datorns tangentbord; på touch används WebGL-knappar och ett skrivskyddat fält utan systemtangentbord. Semantiska kontroller stöder tangentbord/skärmläsare; allt synligt i spelet ligger i WebGL-canvasen.
 
 Blockmatte är ett fristående spel, inte en officiell Minecraft-produkt och inte kopplat till Mojang eller Microsoft.
