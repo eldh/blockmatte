@@ -352,7 +352,7 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
       y += Math.ceil(REGIONS.length / columns) * (ch + gap);
     } else if (state.screen === 'help') {
       const instructions = [
-        ['Utforska hela världen', 'Gå med WASD eller piltangenterna. Du kan också klicka eller trycka på marken för att gå dit. På pekskärm kan du hålla nere riktningsknapparna. Kameran följer dig överallt.'],
+        ['Utforska hela världen', 'Gå med WASD eller piltangenterna. Du kan också klicka eller trycka kort på marken för att gå dit. På pekskärm kan du hålla nere riktningsknapparna. Svep över marken för att titta runt: vyn fjädrar vid kanterna och din figur stannar i bild. När du går följer kameran dig igen.'],
         ['Ta ett skutt', 'Tryck på mellanslag eller knappen Hoppa. Du kan gå och hoppa samtidigt. Vatten och fasta hinder stoppar dig även när du hoppar.'],
         ['Gå nära en kristall', 'Matteutmaningen öppnas automatiskt när du kommer nära. Ingen extra knapp behövs! På pekskärm skriver du med spelets sifferknappar. Välj Kolla svaret eller tryck Enter på ett anslutet tangentbord.'],
         ['Ta det i din takt', 'Ledtrådar hjälper dig vidare och det är helt okej att prova igen. Välj Öva matte för att träna utan att samla kristaller.'],

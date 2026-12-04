@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>World gesture integration fixture</title>
+</head>
+<body>
+  <main id="world"></main>
+  <script type="module">
+    import '/src/style.css';
+    import { createWorld } from '/src/world.ts';
+    window.interaction = null;
+    window.world = createWorld(document.querySelector('#world'), {
+      onInteract(id) {
+        window.interaction = id;
+        window.world.setPaused(true);
+      },
+    });
+  </script>
+</body>
+</html>

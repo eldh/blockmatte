@@ -12,9 +12,16 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     launchOptions: { args: ['--enable-unsafe-swiftshader'] },
   },
-  webServer: {
-    command: 'npm run preview -- --host 127.0.0.1 --port 4181 --strictPort',
-    url: 'http://127.0.0.1:4181/blockmatte/',
-    env: { BASE_PATH: '/blockmatte/' },
-  },
+  webServer: [
+    {
+      command: 'npm run preview -- --host 127.0.0.1 --port 4181 --strictPort',
+      url: 'http://127.0.0.1:4181/blockmatte/',
+      env: { BASE_PATH: '/blockmatte/' },
+    },
+    {
+      command: 'npm run dev -- --host 127.0.0.1 --port 4182 --strictPort',
+      url: 'http://127.0.0.1:4182/',
+      env: { BASE_PATH: '/' },
+    },
+  ],
 });

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { GameWorld, WorldCallbacks } from './types';
 import { containsPoint, distanceToPath, getRegionLayout, isTerrainWalkable } from './layouts';
+import { rubberPan, setPanBounds, type PanBounds } from './camera-pan';
 
 type Obstacle = { x: number; z: number; hx: number; hz: number };
 type Point = { x: number; z: number };
@@ -21,6 +22,8 @@ const SKINS: Record<string, [string, string, string]> = {
   mage: ['#9977c2', '#615076', '#876047'], frost: ['#8ecad8', '#627c9a', '#d8c8a9'],
   mushroom: ['#cd7474', '#6f7e5d', '#78573d'], royal: ['#6e83ba', '#4d507b', '#e3b64f'],
 };
+
+const GROUND_SCALE = Math.hypot(40, 26) / 40;
 
 export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): GameWorld {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -290,6 +293,13 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
   let cameraZ = z;
   let cameraMarginX = 13;
   let cameraMarginZ = 13 * Math.hypot(40, 26) / 40;
+  const panBoundsX: PanBounds = { min: 0, max: 0, hardMin: 0, hardMax: 0 };
+  const panBoundsZ: PanBounds = { min: 0, max: 0, hardMin: 0, hardMax: 0 };
+  let worldPerPixelX = 1;
+  let worldPerPixelZ = 1;
+  let panned = false;
+  let panTargetX = x;
+  let panTargetZ = z;
   const approached = new Set<string>();
   let time = 0;
   let lastTime = 0;
@@ -415,14 +425,33 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
     }
   }
 
-  function updateAvatar() {
+  function updatePanBounds() {
+    const padX = 1.1 + 24 * worldPerPixelX;
+    const padZ = 1.1 + 24 * worldPerPixelZ;
+    const halfDepth = camera.top * GROUND_SCALE;
+    setPanBounds(panBoundsX, x - camera.right + padX, x + camera.right - padX,
+      layout.bounds.minX + cameraMarginX, layout.bounds.maxX - cameraMarginX, 42 * worldPerPixelX);
+    // Reserve room above the feet for the whole avatar, including a jump/victory hop.
+    setPanBounds(panBoundsZ, z - halfDepth + padZ, z + halfDepth - padZ - 4.4 * 26 / 40,
+      layout.bounds.minZ + cameraMarginZ, layout.bounds.maxZ - cameraMarginZ, 42 * worldPerPixelZ);
+  }
+
+  function updateAvatar(dt = 0) {
     avatar.position.set(x, 0.14 + jumpHeight, z);
     avatarShadow.position.set(x, 0.13, z);
     avatarShadow.scale.setScalar(1 - Math.min(jumpHeight * 0.14, 0.35));
     blobMaterial.opacity = 0.22 - Math.min(jumpHeight * 0.045, 0.1);
     selection.position.set(x, 0.145, z);
-    cameraX = Math.max(layout.bounds.minX + cameraMarginX, Math.min(layout.bounds.maxX - cameraMarginX, cameraX));
-    cameraZ = Math.max(layout.bounds.minZ + cameraMarginZ, Math.min(layout.bounds.maxZ - cameraMarginZ, cameraZ));
+    updatePanBounds();
+    if (!dragging && dt > 0) {
+      const targetX = Math.max(panBoundsX.min, Math.min(panBoundsX.max, panned ? panTargetX : x));
+      const targetZ = Math.max(panBoundsZ.min, Math.min(panBoundsZ.max, panned ? panTargetZ : z));
+      const blend = reducedMotion.matches ? 1 : 1 - Math.exp(-12 * dt);
+      cameraX += (targetX - cameraX) * blend;
+      cameraZ += (targetZ - cameraZ) * blend;
+    }
+    cameraX = Math.max(panBoundsX.hardMin, Math.min(panBoundsX.hardMax, cameraX));
+    cameraZ = Math.max(panBoundsZ.hardMin, Math.min(panBoundsZ.hardMax, cameraZ));
     camera.position.set(cameraX, 40, cameraZ + 26);
     camera.lookAt(cameraX, 0, cameraZ);
   }
@@ -712,7 +741,7 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
 
   function jump() {
     if (paused || disposed || jumpHeight > 0 || jumpVelocity > 0) return;
-    cancelTap();
+    followCamera();
     jumpVelocity = 7.2;
     if (Math.hypot(x - mushroom.position.x, z - mushroom.position.z) < 2.8) revealSecret(1);
     requestFrame();
@@ -725,42 +754,66 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
     event.preventDefault();
     if (event.code === 'Space') { if (!event.repeat) jump(); return; }
     keys.add(event.code);
+    followCamera();
     route.length = 0;
     requestFrame();
   }
   function onKeyUp(event: KeyboardEvent) { keys.delete(event.code); }
-  let tapPointer = -1;
-  let tapX = 0;
-  let tapY = 0;
-  let tapStarted = 0;
-  function cancelTap() {
-    const pointerId = tapPointer;
-    tapPointer = -1;
+  let gesturePointer = -1;
+  let gestureX = 0;
+  let gestureY = 0;
+  let gestureStarted = 0;
+  let dragging = false;
+  let dragCameraX = 0;
+  let dragCameraZ = 0;
+  function cancelGesture() {
+    const pointerId = gesturePointer;
+    gesturePointer = -1;
+    if (dragging) {
+      panTargetX = Math.max(panBoundsX.min, Math.min(panBoundsX.max, cameraX));
+      panTargetZ = Math.max(panBoundsZ.min, Math.min(panBoundsZ.max, cameraZ));
+    }
+    dragging = false;
     if (pointerId !== -1 && canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
   }
-  function clearInput() { keys.clear(); inputX = 0; inputZ = 0; route.length = 0; cancelTap(); }
+  function followCamera() { cancelGesture(); panned = false; }
+  function clearInput() { keys.clear(); inputX = 0; inputZ = 0; route.length = 0; followCamera(); }
   function onPointerDown(event: PointerEvent) {
     if (paused || event.button !== 0 || event.defaultPrevented) return;
     if (event.pointerType === 'mouse') { navigatePointer(event); return; }
-    if (!event.isPrimary || tapPointer !== -1) { cancelTap(); return; }
-    tapPointer = event.pointerId;
-    tapX = event.clientX;
-    tapY = event.clientY;
-    tapStarted = event.timeStamp;
+    if (!event.isPrimary || gesturePointer !== -1) { cancelGesture(); return; }
+    gesturePointer = event.pointerId;
+    gestureX = event.clientX;
+    gestureY = event.clientY;
+    gestureStarted = event.timeStamp;
+    dragCameraX = cameraX;
+    dragCameraZ = cameraZ;
+    route.length = 0;
     canvas.setPointerCapture(event.pointerId);
   }
   function onPointerMove(event: PointerEvent) {
-    if (event.pointerId === tapPointer && Math.hypot(event.clientX - tapX, event.clientY - tapY) > 10) cancelTap();
+    if (event.pointerId !== gesturePointer) return;
+    const dx = event.clientX - gestureX;
+    const dy = event.clientY - gestureY;
+    if (!dragging && Math.hypot(dx, dy) <= 10) return;
+    dragging = true;
+    panned = true;
+    updatePanBounds();
+    cameraX = rubberPan(dragCameraX - dx * worldPerPixelX, panBoundsX);
+    cameraZ = rubberPan(dragCameraZ - dy * worldPerPixelZ, panBoundsZ);
+    updateAvatar();
+    requestFrame();
   }
   function onPointerUp(event: PointerEvent) {
-    if (event.pointerId !== tapPointer) return;
-    const tapped = !paused && event.timeStamp - tapStarted <= 500 &&
-      Math.hypot(event.clientX - tapX, event.clientY - tapY) <= 10;
-    cancelTap();
+    if (event.pointerId !== gesturePointer) return;
+    const tapped = !dragging && !paused && event.timeStamp - gestureStarted <= 500 &&
+      Math.hypot(event.clientX - gestureX, event.clientY - gestureY) <= 10;
+    cancelGesture();
     if (tapped) navigatePointer(event);
+    else requestFrame();
   }
   function onPointerCancel(event: PointerEvent) {
-    if (event.pointerId === tapPointer) cancelTap();
+    if (event.pointerId === gesturePointer) { cancelGesture(); requestFrame(); }
   }
   function navigatePointer(event: PointerEvent) {
     canvas.focus({ preventScroll: true });
@@ -785,6 +838,7 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
       }
     }
     navigateTo(targetX, targetZ);
+    followCamera();
   }
 
   function frame(now: number) {
@@ -830,10 +884,7 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
         jumpVelocity -= 20 * dt;
         if (jumpHeight <= 0 && jumpVelocity < 0) { jumpHeight = 0; jumpVelocity = 0; }
       }
-      const cameraBlend = 1 - Math.exp(-9 * dt);
-      cameraX += (x - cameraX) * cameraBlend;
-      cameraZ += (z - cameraZ) * cameraBlend;
-      updateAvatar();
+      updateAvatar(dt);
       if (moving && jumpHeight === 0) avatar.position.y += Math.abs(Math.sin(time * 13)) * 0.055;
       if (moving && now - lastMove > 100) { lastMove = now; callbacks.onMove?.(x, z); }
       for (let index = 0; index < crystals.length; index++) {
@@ -856,6 +907,7 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
   }
   function requestFrame() { if (!disposed && !raf && !document.hidden) raf = requestAnimationFrame(frame); }
   function resize() {
+    cancelGesture();
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
     const aspect = width / height;
@@ -870,6 +922,8 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
     camera.bottom = -verticalSpan / 2;
     cameraMarginX = camera.right + 0.05;
     cameraMarginZ = camera.top * Math.hypot(40, 26) / 40 + 0.05;
+    worldPerPixelX = (camera.right - camera.left) / width;
+    worldPerPixelZ = (camera.top - camera.bottom) * GROUND_SCALE / height;
     camera.updateProjectionMatrix();
     updateAvatar();
     renderer.setSize(width, height, false);
@@ -958,7 +1012,7 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
     },
     setInput(horizontal, vertical) {
       if (paused) return;
-      cancelTap();
+      if (horizontal || vertical) followCamera();
       inputX = Number.isFinite(horizontal) ? Math.max(-1, Math.min(1, horizontal)) : 0;
       inputZ = Number.isFinite(vertical) ? Math.max(-1, Math.min(1, vertical)) : 0;
       requestFrame();

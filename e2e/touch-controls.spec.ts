@@ -16,6 +16,11 @@ test('arrow cluster gaps and padding block world taps without blocking arrows or
   expect(await input.evaluate(value => value.worldTaps)).toBe(0);
 
   const client = await context.newCDPSession(page);
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 91, y: 749, id: 1 }] });
+  await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 260, y: 400, id: 1 }] });
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  expect(await input.evaluate(value => value.worldTaps)).toBe(0);
+
   await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 91, y: 695, id: 1 }] });
   try {
     await expect(page.locator('#world')).toHaveAttribute('data-screen', 'problem', { timeout: 30_000 });

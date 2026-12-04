@@ -43,7 +43,7 @@ BASE_PATH=/blockmatte/ npm run build
 npm run test:browser
 ```
 
-Webbläsartesterna kontrollerar appens identitet/installationskrav, start och kristallösning offline, touchkontrollernas mellanrum samt att både en första områdesfinal och en träningsfinal kan firas och lämnas direkt med Enter utan att förlora framsteg.
+Webbläsartesterna kontrollerar appens identitet/installationskrav, start och kristallösning offline, touchkontrollernas mellanrum samt att både en första områdesfinal och en träningsfinal kan firas och lämnas direkt med Enter utan att förlora framsteg. Kameratester använder den riktiga WebGL-världen i en isolerad testvy: svep, fjädring, synlig figur, avbrutna gester, skärmrotation och tryck-för-att-gå kontrolleras i stående och liggande format. Testkommandot startar automatiskt produktionsservern på 4181 och Vite för testvyn på 4182; testvyn ingår inte i publiceringen.
 
 ## Publicering och CI/CD
 
@@ -53,7 +53,8 @@ CI anger `BASE_PATH=/blockmatte/`, så både JavaScript, CSS och favicon fungera
 
 ## Spela
 
-- Världen fyller webbläsarfönstret. Gå med **WASD**, **piltangenter**, **klick eller ett kort tryck i världen**, eller mobilens pilknappar. Figuren hittar vägen runt hinder och över broar. En svepning eller ett avbrutet tryck startar ingen ny gångväg.
+- Världen fyller webbläsarfönstret. Gå med **WASD**, **piltangenter**, **klick eller ett kort tryck i världen**, eller mobilens pilknappar. Figuren hittar vägen runt hinder och över broar.
+- **Svep över marken på pekskärm** för att dra vyn utan att flytta figuren. Kanterna ger elastiskt motstånd och fjädrar tillbaka när du släpper. Hela figuren hålls i bild, även med utrymme för hopp. Vyn stannar där du tittade tills du går eller hoppar, då följer kameran figuren igen. Ett svep som vänder tillbaka till startpunkten eller avbryts blir aldrig ett gå-tryck.
 - Pilarna har en skyddad yta även i mellanrummen och en bit runtomkring. Ett tryck där startar inte en gångväg i världen.
 - Gå fram till en kristall, så öppnas matteuppgiften automatiskt. Ingen E-tangent behövs. Stänger du en olöst uppgift behöver du gå bort från kristallen och tillbaka för att öppna den igen.
 - Hoppa med **mellanslag** eller **Hoppa**. Du kan gå och hoppa samtidigt, men kan inte dubbelhoppa eller hoppa genom vatten och fasta hinder.
@@ -89,6 +90,7 @@ Framsteg, slumpfrö, träningsrundor, valt område, ljudinställning och utseend
 
 - `src/layouts.ts`: åtta områdeslayouter; samma terrängdefinition används för grafik, vatten, broar och framkomlighet.
 - `src/world.ts`: ortografisk top-down-värld, instansritade block, kollisionskontroll, klickvägar, hopp, automatiska kristaller och mjukt följande kamera.
+- `src/camera-pan.ts`: begränsningar som prioriterar figurens synlighet och mjukt, begränsat motstånd vid dragning.
 - `src/interface.ts`: WebGL-renderat gränssnitt med pekstyrning och scrollbara menyer. Text och paneler rasteriseras till en textur enbart när de ändras och komponeras med världen i WebGL.
 - `src/festival-stage.ts`: åtta originalbyggda blockmaskotar i en separat, klippt WebGL-scen; återanvända resurser och tidsbegränsade animationer.
 - `src/festivals.ts`: områdenas festnamn, försmak och uppmuntran.
