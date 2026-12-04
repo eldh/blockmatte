@@ -1,20 +1,8 @@
 import { generateProblem } from './math';
-import type { Progress, Region } from './types';
-
-export const CHALLENGES_PER_REGION = 6;
+import type { Progress } from './types';
+import { CHALLENGES_PER_REGION, REGIONS } from './regions';
 const STORAGE_KEY = 'blockmatte-save-v1';
 const CHALLENGE_ID = /^crystal-[0-5]$/;
-
-export const REGIONS: Region[] = [
-  { id: 'meadow', name: 'Ängsmarken', subtitle: 'Ditt första stora äventyr', topic: 'Plus, minus och mönster till 20', color: '#85c964', skin: 'explorer', skinName: 'Upptäckaren' },
-  { id: 'birch', name: 'Björkskogen', subtitle: 'Följ stigen mellan träden', topic: 'Plus och minus till 20', color: '#62bd96', skin: 'forester', skinName: 'Skogsvännen' },
-  { id: 'mountains', name: 'Stenbergen', subtitle: 'Nya höjder väntar', topic: 'Tal till 100 och lika grupper', color: '#9eafbf', skin: 'miner', skinName: 'Bergsbyggaren' },
-  { id: 'desert', name: 'Ökenbyn', subtitle: 'Upptäck den gyllene byn', topic: 'Multiplikationstabeller', color: '#e7bf6a', skin: 'adventurer', skinName: 'Äventyraren' },
-  { id: 'cavern', name: 'Kristallgrottan', subtitle: 'Låt kristallerna lysa', topic: 'Division och likadelning', color: '#a893e5', skin: 'mage', skinName: 'Kristallmagikern' },
-  { id: 'snow', name: 'Snöriket', subtitle: 'Ett gnistrande vinterland', topic: 'Bråk, tid och pengar', color: '#91d4e5', skin: 'frost', skinName: 'Frostväktaren' },
-  { id: 'mushrooms', name: 'Svampöarna', subtitle: 'Mellan stora svampar', topic: 'Decimaltal och geometri', color: '#e997a9', skin: 'mushroom', skinName: 'Svampvandraren' },
-  { id: 'sky', name: 'Himmelstornet', subtitle: 'Ditt äventyr når molnen', topic: 'Mönster och kluriga problem', color: '#d9bc72', skin: 'royal', skinName: 'Himlens mästare' },
-];
 
 export function createProgress(): Progress {
   return {
@@ -58,12 +46,14 @@ function normalizeProgress(value: unknown): Progress | null {
       candidate.seed < 0 || candidate.seed > 0xffffffff ||
       typeof candidate.region !== 'number' || !Number.isInteger(candidate.region) ||
       typeof candidate.skin !== 'string' || typeof candidate.sound !== 'boolean' ||
-      !Array.isArray(candidate.solved) || candidate.solved.length !== REGIONS.length) return null;
+      !Array.isArray(candidate.solved) ||
+      (candidate.solved.length !== 8 && candidate.solved.length !== REGIONS.length)) return null;
   const solved: string[][] = [];
   for (const entries of candidate.solved) {
     if (!Array.isArray(entries) || !entries.every((id: unknown) => typeof id === 'string' && CHALLENGE_ID.test(id))) return null;
     solved.push([...new Set<string>(entries)]);
   }
+  while (solved.length < REGIONS.length) solved.push([]);
   const progress: Progress = {
     version: 1,
     seed: candidate.seed,

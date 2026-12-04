@@ -1,11 +1,12 @@
+import { CHALLENGES_PER_REGION, REGIONS } from './regions';
 import type { MathProblem } from './types';
 
 const display = (value: number): string => String(value).replace('.', ',');
 
 /** Each challenge has its own random stream, so visiting order never changes a problem. */
 export function generateProblem(region: number, challenge: number, seed: number): MathProblem {
-  if (!Number.isInteger(region) || region < 0 || region > 7 ||
-      !Number.isInteger(challenge) || challenge < 0 || challenge > 5 || !Number.isFinite(seed)) {
+  if (!Number.isInteger(region) || region < 0 || region >= REGIONS.length ||
+      !Number.isInteger(challenge) || challenge < 0 || challenge >= CHALLENGES_PER_REGION || !Number.isFinite(seed)) {
     throw new RangeError('Okänd matteutmaning');
   }
   let state = ((seed >>> 0) ^ Math.imul(region + 1, 0x9e3779b1) ^ Math.imul(challenge + 1, 0x85ebca6b)) >>> 0;
@@ -163,7 +164,7 @@ export function generateProblem(region: number, challenge: number, seed: number)
           'Hälften av omkretsen består av en längd och en bredd. Vad återstår när du tar bort längden?', `Halva omkretsen är ${2 * (length + width)} ÷ 2 = ${length + width}. Bredden är ${length + width} − ${length} = ${width} meter.`, 'Geometrisk gåta');
       }
     }
-    default: {
+    case 7: {
       const a = random(3, 9);
       const b = random(4, 12);
       switch (challenge) {
@@ -181,6 +182,116 @@ export function generateProblem(region: number, challenge: number, seed: number)
           'Tänk bort de extra stjärnorna i den stora kistan. Då återstår två lika stora delar.', `Ta bort skillnaden: ${2 * b + a} − ${a} = ${2 * b}. Dela lika: ${2 * b} ÷ 2 = ${b}. Kistorna har ${b} och ${b + a} stjärnor.`, 'Logisk problemlösning');
       }
     }
+    case 8: {
+      const a = random(3, 12);
+      const b = random(2, 5);
+      switch (challenge) {
+        case 0: return problem('Pärlor till revet', `Dykaren hittar ${a * 8} pärlor. Tre åttondelar läggs vid korallporten. Hur många pärlor läggs där?`, a * 3,
+          'Dela först alla pärlor i åtta lika grupper. Välj tre grupper.', `${a * 8} ÷ 8 = ${a}. Tre grupper innehåller 3 × ${a} = ${a * 3} pärlor.`, 'Bråk av antal');
+        case 1: return problem('Lagunen fylls', `En behållare innehåller ${display(a / 2)} liter vatten. Du häller i ytterligare ${b * 250} milliliter. Hur många liter finns nu i behållaren?`, (a * 2 + b) / 4,
+          'Tusen milliliter är en liter. Byt till samma enhet innan du lägger ihop.', `${b * 250} ml är ${display(b / 4)} liter. ${display(a / 2)} + ${display(b / 4)} = ${display((a * 2 + b) / 4)} liter.`, 'Liter och milliliter');
+        case 2: return problem('Flaskor till båten', `Du har ${a} liter dricksvatten. Varje flaska rymmer ${b * 100} milliliter. Hur många helt fulla flaskor kan du fylla?`, Math.floor(a * 10 / b),
+          'Byt liter till milliliter och räkna hur många hela flaskor vattnet räcker till.', `${a} liter är ${a * 1000} ml. ${a * 1000} ÷ ${b * 100} räcker till ${Math.floor(a * 10 / b)} hela flaskor.`, 'Volym och hela grupper');
+        case 3: return problem('Snäckornas samling', `En fjärdedel av snäckorna på stranden är rosa. Det finns ${a} rosa snäckor. Hur många snäckor finns det sammanlagt?`, a * 4,
+          'De rosa snäckorna är en av fyra lika stora delar.', `Fyra delar innehåller 4 × ${a} = ${a * 4} snäckor.`, 'Hitta det hela');
+        case 4: return problem('Saft vid fyren', `En kanna rymmer ${a * 4} deciliter och är tre fjärdedelar full med saft. Hur många liter saft finns i kannan?`, a * 3 / 10,
+          'Hitta först tre fjärdedelar i deciliter. Tio deciliter är en liter.', `${a * 4} ÷ 4 × 3 = ${a * 3} dl. Det är ${display(a * 3 / 10)} liter.`, 'Bråk och volymenheter');
+        default: return problem('Korallvaktarens förråd', `Vakten har ${a * 12} liter vatten. En tredjedel används till korallerna. En fjärdedel av det som sedan återstår används till snäckorna. Resten delas lika mellan ${b} tankar. Hur många liter får varje tank?`, a * 6 / b,
+          'Ta bort korallernas del först. Snäckornas fjärdedel räknas av det som är kvar, inte av allt vatten.', `Korallerna får ${a * 4} liter, så ${a * 8} återstår. Snäckorna får ${a * 2}. De sista ${a * 6} litrarna delas i ${b} tankar: ${display(a * 6 / b)} liter per tank.`, 'Bråk i flera steg');
+      }
+    }
+    case 9: {
+      const a = random(4, 12);
+      const b = random(2, 5);
+      switch (challenge) {
+        case 0: return problem('Frön i templet', `Av ${a * 20} frön gror 25 procent. Hur många frön gror?`, a * 5,
+          '25 procent är en fjärdedel.', `${a * 20} ÷ 4 = ${a * 5} frön gror.`, 'Procent av antal');
+        case 1: return problem('Rangerbutiken', `En ryggsäck kostar ${a * 50} kronor. Du får 20 procent rabatt. Hur många kronor betalar du?`, a * 40,
+          'Ta reda på rabatten och dra bort den från priset.', `Rabatten är ${a * 50} ÷ 5 = ${a * 10} kr. Du betalar ${a * 50} − ${a * 10} = ${a * 40} kr.`, 'Rabatt');
+        case 2: return problem('Kartan till templet', `På kartan motsvarar varje centimeter ${b * 100} centimeter i verkligheten. Stigen är ${a} centimeter på kartan. Hur lång är stigen i meter i verkligheten?`, a * b,
+          'Räkna verklighetens centimeter först. Hundra centimeter är en meter.', `${a} × ${b * 100} = ${a * b * 100} cm, alltså ${a * b} meter.`, 'Skala och enheter');
+        case 3: return problem('Rita hängbron', `Varje centimeter på kartan motsvarar ${b} meter i verkligheten. Hängbron är ${a * b} meter lång. Hur många centimeter lång ska bron vara på kartan?`, a,
+          'Hur många grupper av kartans verkliga meterlängd ryms i bron?', `${a * b} ÷ ${b} = ${a} centimeter på kartan.`, 'Omvänd skala');
+        case 4: return problem('Färdiga mosaiken', `Mosaiken ska ha ${a * 10} stenar. Du har lagt ${a * b} stenar. Hur många procent av mosaiken är färdig?`, b * 10,
+          'Jämför antalet lagda stenar med hela antalet. Procent betyder hundradelar.', `${a * b} av ${a * 10} är ${b} tiondelar, alltså ${b * 10} procent.`, 'Andel i procent');
+        default: return problem('Templets två förråd', `Templet har ${a * 100} frukter. Först ges 20 procent till fåglarna. Sedan ges 25 procent av de kvarvarande frukterna till aporna. Resten packas lika i ${b} korgar. Hur många frukter får varje korg?`, a * 60 / b,
+          'Den andra procentandelen gäller det mindre förrådet efter fåglarna.', `Efter fåglarna finns ${a * 80} frukter. Aporna får en fjärdedel, ${a * 20}. Kvar är ${a * 60}; varje korg får ${a * 60} ÷ ${b} = ${a * 60 / b}.`, 'Procent i flera steg');
+      }
+    }
+    case 10: {
+      const a = random(5, 12);
+      const b = random(2, 4);
+      const height = random(2, 7);
+      switch (challenge) {
+        case 0: return problem('Säker landningsyta', `En rektangulär plattform på Vulkanön är ${a} meter lång och ${b} meter bred. Hur stor är arean i kvadratmeter?`, a * b,
+          'Tänk på hur många kvadratmeterrutor som ryms i varje rad och hur många rader det finns.', `${a} × ${b} = ${a * b} kvadratmeter.`, 'Rektangelns area');
+        case 1: return problem('Det trekantiga seglet', `Räddningsbåtens triangelformade segel har basen ${a} meter och den vinkelräta höjden ${b} meter. Hur stor är seglets area i kvadratmeter?`, a * b / 2,
+          'En triangel har halva arean av en rektangel med samma bas och höjd.', `${a} × ${b} ÷ 2 = ${display(a * b / 2)} kvadratmeter.`, 'Triangelns area');
+        case 2: return problem('Kylvattentanken', `En rätblocksformad tank har invändigt längden ${a} decimeter, bredden ${b} decimeter och höjden 3 decimeter. Hur många liter vatten ryms i en full tank?`, a * b * 3,
+          'Räkna kubikdecimetrarna i ett lager och sedan alla lager. En kubikdecimeter är en liter.', `${a} × ${b} × 3 = ${a * b * 3} kubikdecimeter, alltså lika många liter.`, 'Rätblockets volym');
+        case 3: return problem('Plattor på bron', `En rektangulär bro är ${a} meter lång och ${b} meter bred. Varje kvadratmeter kräver 4 stenplattor. Hur många plattor behövs till hela bron?`, a * b * 4,
+          'Räkna först brons area, sedan antalet plattor på den ytan.', `Arean är ${a} × ${b} = ${a * b} m². Det behövs ${a * b} × 4 = ${a * b * 4} plattor.`, 'Area och material');
+        case 4: return problem('Tankens okända höjd', `En rätblocksformad tank rymmer ${a * b * height} kubikmeter. Botten är ${a} meter lång och ${b} meter bred. Hur hög är tanken invändigt i meter?`, height,
+          'Dela volymen med bottenytans area för att hitta antalet meterhöga lager.', `Bottenytan är ${a} × ${b} = ${a * b} m². Höjden är ${a * b * height} ÷ ${a * b} = ${height} meter.`, 'Hitta höjden');
+        default: return problem('Skydd runt lavagropen', `En rektangulär gård är ${a + 4} meter lång och ${b + 4} meter bred. Mitt på gården finns en rektangulär lavagrop som är ${a} meter lång och ${b} meter bred. Hela gården utom gropen täcks med sten. Varje kvadratmeter kräver 2 stenblock. Hur många stenblock behövs?`, ((a + 4) * (b + 4) - a * b) * 2,
+          'Räkna hela gårdens area och ta bort gropens area innan du räknar block.', `Gården är ${(a + 4) * (b + 4)} m² och gropen ${a * b} m². Skillnaden är ${(a + 4) * (b + 4) - a * b} m². Två block per m² ger ${((a + 4) * (b + 4) - a * b) * 2} block.`, 'Sammansatta ytor');
+      }
+    }
+    case 11: {
+      const a = random(4, 12);
+      const b = random(2, 5);
+      switch (challenge) {
+        case 0: return problem('Robotens paketmaskin', `En robot lägger ${b} skruvar i varje paket och lägger dessutom ${a} lösa reservskruvar i leveransen. Du beställer ${a + 2} paket. Hur många skruvar får du totalt?`, b * (a + 2) + a,
+          'Reservskruvarna läggs till en gång för hela leveransen.', `${b} × ${a + 2} + ${a} = ${b * (a + 2) + a} skruvar.`, 'Talmaskin framåt');
+        case 1: return problem('Robotens hemliga tal', `En talmaskin tredubblar ditt tal och lägger sedan till ${b}. På skärmen visas ${a * 3 + b}. Vilket tal matade du in?`, a,
+          'Gör maskinens steg baklänges: ta bort tillägget och dela sedan i tre.', `${a * 3 + b} − ${b} = ${a * 3}. ${a * 3} ÷ 3 = ${a}.`, 'Talmaskin baklänges');
+        case 2: return problem('Lampor på antennen', `Antennen har ${a} lampor från början. Vid varje uppgradering monteras ${b} nya lampor. Hur många lampor finns efter ${a + 1} uppgraderingar?`, a + b * (a + 1),
+          'Startlamporna finns redan före den första uppgraderingen.', `${a} + ${b} × ${a + 1} = ${a + b * (a + 1)} lampor.`, 'Växande mönster');
+        case 3: return problem('Robotarnas laddningsrader', `I en rad står ${a} robotar. Nästa rad har ${a + b} robotar och raden därefter ${a + 2 * b}. Varje ny rad får lika många fler robotar än raden före. Hur många robotar står i den femte raden?`, a + 4 * b,
+          'Hitta ökningen mellan två rader. Från första till femte raden sker fyra ökningar.', `Ökningen är ${b}. Femte raden har ${a} + 4 × ${b} = ${a + 4 * b} robotar.`, 'Talföljder');
+        case 4: return problem('Dubblerande batterier', `En laddstation har ${a} fulla batterier. Efter varje laddomgång är antalet fulla batterier dubbelt så stort som före omgången. Hur många finns efter 3 omgångar?`, a * 8,
+          'Fördubbla det nya antalet igen vid varje omgång.', `Efter omgångarna finns ${a * 2}, ${a * 4} och ${a * 8} fulla batterier.`, 'Dubblerande mönster');
+        default: return problem('Två robotverkstäder', `Verkstad Alfa tar ${a * b} kronor i startavgift och ${b} kronor per reparerad robot. Verkstad Beta har ingen startavgift men tar ${b * 2} kronor per robot. Hur många robotar ska repareras för att totalpriset ska bli lika?`, a,
+          'Hur mycket dyrare är Beta per robot? Den skillnaden ska tillsammans motsvara Alfas startavgift.', `Beta kostar ${b * 2} − ${b} = ${b} kr mer per robot. ${a * b} ÷ ${b} = ${a} robotar ger samma pris, ${a * b * 2} kr.`, 'Likhet och problemlösning');
+      }
+    }
+    case 12: {
+      const a = random(4, 12);
+      const b = random(2, 5);
+      switch (challenge) {
+        case 0: return problem('Månbilens färd', `Månbilen kör med jämn hastighet ${a} kilometer i timmen under ${b} timmar. Hur långt kör den i kilometer?`, a * b,
+          'Bilen kör lika långt varje timme. Räkna ihop alla timmar.', `${a} × ${b} = ${a * b} kilometer.`, 'Sträcka');
+        case 1: return problem('Till observatoriet', `En månbil ska köra ${a * b} kilometer med jämn hastighet ${a} kilometer i timmen. Hur många timmar tar färden utan stopp?`, b,
+          'Hur många timmars körning behövs för hela sträckan?', `${a * b} ÷ ${a} = ${b} timmar.`, 'Restid');
+        case 2: return problem('Månrobotens hastighet', `En robot färdas ${a * b} meter på ${b} minuter med jämn hastighet. Hur många meter färdas den per minut?`, a,
+          'Fördela hela sträckan lika mellan minuterna.', `${a * b} ÷ ${b} = ${a} meter per minut.`, 'Hastighet');
+        case 3: return problem('En kort utflykt', `Månbilen kör ${a * 4} kilometer i timmen. Den kör i 15 minuter utan stopp. Hur långt kör den i kilometer?`, a,
+          'Femton minuter är en fjärdedels timme.', `${a * 4} ÷ 4 = ${a} kilometer.`, 'Minuter och timmar');
+        case 4: return problem('Rymdpromenaden', `En astronaut lämnar basen ${a + 10} minuter efter klockan nio på morgonen. Promenaden tar ${b * 15} minuter. Hur många minuter efter klockan nio kommer astronauten tillbaka?`, a + 10 + b * 15,
+          'Räkna först hur många minuter efter nio starten är. Lägg sedan till promenadens tid.', `Starten är ${a + 10} minuter efter nio. ${a + 10} + ${b * 15} = ${a + 10 + b * 15} minuter efter nio.`, 'Tid över timgräns');
+        default: return problem('Prover från kratern', `En månbil kör ${a * b} kilometer till en krater med hastigheten ${a} kilometer i timmen. Insamlingen tar 30 minuter. Hemvägen är lika lång och körs med hastigheten ${a * 2} kilometer i timmen. Hur många minuter tar hela utflykten?`, b * 90 + 30,
+          'Räkna ut restiden åt varje håll för sig. Byt timmar till minuter och lägg till insamlingen.', `Utresan tar ${b} timmar och hemresan ${display(b / 2)} timmar. I minuter blir det ${b * 60} + 30 + ${b * 30} = ${b * 90 + 30}.`, 'Resa i flera steg');
+      }
+    }
+    case 13: {
+      const a = random(4, 12);
+      const b = random(2, 5);
+      switch (challenge) {
+        case 0: return problem('Festkläder i slottet', `Du väljer en mantel bland ${a} olika mantlar och en krona bland ${b} olika kronor. Hur många olika kombinationer av mantel och krona kan du välja?`, a * b,
+          'Till varje mantel kan du välja vilken som helst av kronorna.', `${a} × ${b} = ${a * b} kombinationer.`, 'Kombinationer');
+        case 1: return problem('Vägar till färgtornet', `Från porten till fontänen finns ${a} olika stigar. Från fontänen till tornet finns ${b} olika broar, men en av broarna är stängd. En väg består av en stig och en öppen bro. Hur många olika vägar kan du välja?`, a * (b - 1),
+          'Räkna bara öppna broar. Varje stig kan kombineras med varje öppen bro.', `${b} − 1 = ${b - 1} öppna broar. ${a} × ${b - 1} = ${a * (b - 1)} vägar.`, 'Kombinationer med begränsning');
+        case 2: return problem('Hälsningar på festen', `På slottets fest möts ${a} väktare. Varje väktare skakar hand med var och en av de andra exakt en gång. Hur många handskakningar blir det totalt?`, a * (a - 1) / 2,
+          'Varje väktare möter alla utom sig själv. Men varje handskakning tillhör två väktare.', `${a} × ${a - 1} räknar varje handskakning två gånger. ${a * (a - 1)} ÷ 2 = ${a * (a - 1) / 2}.`, 'Räkna par');
+        case 3: return problem('Lyktor till finalen', `Till finalen behövs ${a * b + 1} lyktor. Lyktor säljs bara i paket med ${b} i varje. Hur många paket måste du köpa som minst?`, a + 1,
+          'Alla lyktor måste räcka. Om en lykta saknas behövs ett helt paket till.', `${a} paket ger ${a * b} lyktor, vilket är en för lite. Därför behövs ${a + 1} paket.`, 'Avrundning i en berättelse');
+        case 4: return problem('Vagnarnas hemlighet', `På borggården står ${a + b} vagnar. Några har 2 hjul och resten har 4 hjul. Vagnarna har tillsammans ${a * 2 + b * 4} hjul. Hur många vagnar har 4 hjul?`, b,
+          'Tänk först att alla vagnar har två hjul. Varje fyrhjulig vagn bidrar då med två extra hjul.', `Två hjul på varje vagn ger ${(a + b) * 2}. Det finns ${b * 2} extra hjul. ${b * 2} ÷ 2 = ${b} fyrhjuliga vagnar.`, 'Logisk problemlösning');
+        default: return problem('Regnbågsmästarens mynt', `Du köper ${a} likadana färgkristaller och en nyckel som kostar ${b * 3} kronor. Du betalar ${a * b + b * 3 + a} kronor och får ${a} kronor tillbaka. Hur många kronor kostar en färgkristall?`, b,
+          'Ta bort växeln från betalningen. Ta sedan bort nyckelns pris och dela resten lika mellan kristallerna.', `Köpet kostar ${a * b + b * 3 + a} − ${a} = ${a * b + b * 3} kr. Kristallerna kostar ${a * b} kr tillsammans. ${a * b} ÷ ${a} = ${b} kr styck.`, 'Problemlösning baklänges');
+      }
+    }
+    default: throw new RangeError('Okänd matteutmaning');
   }
 }
 

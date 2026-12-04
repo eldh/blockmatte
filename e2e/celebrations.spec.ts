@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Progress } from '../src/types';
 import { generateProblem } from '../src/math';
+import { REGIONS } from '../src/regions';
 
 for (const replay of [false, true]) {
   test(`${replay ? 'replayed' : 'first-time'} area completion keeps explanations and can advance immediately`, async ({ page }) => {
@@ -8,8 +9,8 @@ for (const replay of [false, true]) {
     const allIds = Array.from({ length: 6 }, (_, index) => `crystal-${index}`);
     const save: Progress = {
       version: 1, seed: 77, region: 0, skin: 'explorer', sound: false,
-      solved: Array.from({ length: 8 }, (_, region) => replay ? [...allIds] : region === 0 ? allIds.slice(1) : []),
-      replays: Array.from({ length: 8 }, (_, region) => replay && region === 0 ? { seed: 88, solved: allIds.slice(1) } : null),
+      solved: REGIONS.map((_, region) => replay ? [...allIds] : region === 0 ? allIds.slice(1) : []),
+      replays: REGIONS.map((_, region) => replay && region === 0 ? { seed: 88, solved: allIds.slice(1) } : null),
     };
     await page.addInitScript(value => localStorage.setItem('blockmatte-save-v1', JSON.stringify(value)), save);
     await page.goto('./');

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { GameWorld, WorldCallbacks } from './types';
 import { containsPoint, distanceToPath, getRegionLayout, isTerrainWalkable } from './layouts';
 import { rubberPan, setPanBounds, type PanBounds } from './camera-pan';
+import { REGIONS } from './regions';
 
 type Obstacle = { x: number; z: number; hx: number; hz: number };
 type Point = { x: number; z: number };
@@ -15,13 +16,13 @@ const THEMES: Theme[] = [
   { grass: ['#e6eff1', '#dce9ec', '#edf4f2', '#d3e2e8'], earth: '#9aaab0', leaf: ['#8bb4ac', '#adcac1', '#d2e5df'], trunk: '#8f8177', path: '#c1d9df', water: '#8ecbdc', sky: '#e1edf0', stone: '#b4c6cf' },
   { grass: ['#a7b477', '#b4bd83', '#a0ad70', '#bfca91'], earth: '#a68b73', leaf: ['#d98580', '#eaa294', '#ba6f81'], trunk: '#e3ceb5', path: '#e6d3ad', water: '#9bcbd2', sky: '#ede1df', stone: '#bdb0b5' },
   { grass: ['#c5d9bb', '#d2e1c4', '#bbd2b3', '#dee8ce'], earth: '#a7b8b2', leaf: ['#8cb9ac', '#a8cfb9', '#c4dec2'], trunk: '#c1bba7', path: '#f4e8c5', water: '#b0dce5', sky: '#e4eff4', stone: '#d4d7cc' },
+  { grass: ['#eed9ae', '#f4e3bf', '#e7cc9d', '#f7e8cc'], earth: '#c4a378', leaf: ['#48a58c', '#73be96', '#ed998f'], trunk: '#b79363', path: '#fff0d4', water: '#48bfd0', sky: '#d8f0ed', stone: '#e7bcaa' },
+  { grass: ['#648d4c', '#709c51', '#5b8245', '#7aa65a'], earth: '#735c43', leaf: ['#286b4b', '#418856', '#7aac59'], trunk: '#73583c', path: '#d1be82', water: '#509e91', sky: '#cedfc6', stone: '#9b9d72' },
+  { grass: ['#625966', '#6e6470', '#595260', '#7a6970'], earth: '#403b49', leaf: ['#d98a57', '#eeac63', '#b86b52'], trunk: '#514653', path: '#b5a2a3', water: '#f37c40', sky: '#ead1cb', stone: '#80727d' },
+  { grass: ['#91a7b3', '#9eb3bd', '#879eac', '#a8bdc5'], earth: '#617284', leaf: ['#65c7d1', '#a1e2df', '#f2c65c'], trunk: '#526779', path: '#dce4df', water: '#4d9fc6', sky: '#dbe6ed', stone: '#d0dbe1' },
+  { grass: ['#b2b0c5', '#bfbcd0', '#a6a4ba', '#cbc7d8'], earth: '#77758e', leaf: ['#8c93ba', '#c4cce1', '#e8d8a1'], trunk: '#8a8ca5', path: '#ebe4da', water: '#8bbed9', sky: '#393958', stone: '#deddea' },
+  { grass: ['#bed6bb', '#cce0c4', '#b1cfae', '#d7e8cb'], earth: '#a291b2', leaf: ['#c395da', '#edb4cc', '#90c6dc'], trunk: '#a38cb4', path: '#fff0c8', water: '#a2cde9', sky: '#eee1f2', stone: '#e8dce9' },
 ];
-const SKINS: Record<string, [string, string, string]> = {
-  explorer: ['#ecaa4a', '#466d79', '#624833'], forester: ['#57905f', '#68574a', '#715336'],
-  miner: ['#839bab', '#4b5969', '#e5b54d'], adventurer: ['#df7957', '#65556f', '#694731'],
-  mage: ['#9977c2', '#615076', '#876047'], frost: ['#8ecad8', '#627c9a', '#d8c8a9'],
-  mushroom: ['#cd7474', '#6f7e5d', '#78573d'], royal: ['#6e83ba', '#4d507b', '#e3b64f'],
-};
 
 const GROUND_SCALE = Math.hypot(40, 26) / 40;
 
@@ -85,9 +86,9 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
 
   const avatar = new THREE.Group();
   avatar.scale.setScalar(1.13);
-  const shirt = material(SKINS.explorer[0]);
-  const pants = material(SKINS.explorer[1]);
-  const hair = material(SKINS.explorer[2]);
+  const shirt = material(REGIONS[0].skinColors[0]);
+  const pants = material(REGIONS[0].skinColors[1]);
+  const hair = material(REGIONS[0].skinColors[2]);
   const skin = material('#f4c79e');
   const boots = material('#594b41');
   const eyes = material('#363c3d');
@@ -203,7 +204,7 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
   scene.add(sheep, mushroom, star, confetti);
   const secrets = [sheep, mushroom, star];
   const secretPaths: [number, number, number, number][] = [];
-  const discoveredSecrets = new Uint8Array(THEMES.length);
+  const discoveredSecrets = new Uint8Array(REGIONS.length);
   const secretMessages = ['Bää! Du hittade fårets hemliga dans!', 'Boing! Svampen hoppar med dig!', 'En gömd stjärna! Konfetti för dig!'];
   const secretTimers = new Float32Array(3);
   const secretInside = new Uint8Array(3);
@@ -357,7 +358,7 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
       victoryVelocity[i * 3] = Math.cos(angle) * speed;
       victoryVelocity[i * 3 + 1] = (level ? 5 : 3.2) + (i % 4) * 0.3;
       victoryVelocity[i * 3 + 2] = Math.sin(angle) * speed;
-      victory.setColorAt(i, victoryColor.setHSL((secretRegion / THEMES.length + (i % 4) * 0.16) % 1, 0.85, 0.65));
+      victory.setColorAt(i, victoryColor.setHSL((secretRegion / REGIONS.length + (i % 4) * 0.16) % 1, 0.85, 0.65));
     }
     if (victory.instanceColor) victory.instanceColor.needsUpdate = true;
     animateVictory(0);
@@ -488,7 +489,7 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
         block(theme.earth, bx, -depth / 2 - 0.25, bz, 1, depth, 1);
         if (layout.water.some((water) => containsPoint(water, bx, bz))) {
           block(theme.water, bx, -0.17, bz, 1, 0.25, 1);
-          if (random() > 0.88) block('#c1ece6', bx, -0.036, bz, 0.5, 0.015, 0.06);
+          if (random() > 0.88) block(region === 10 ? '#ffd178' : '#c1ece6', bx, -0.036, bz, 0.5, 0.015, 0.06);
           continue;
         }
         block(theme.grass[Math.floor(random() * theme.grass.length)], bx, -0.15, bz, 1, 0.3, 1);
@@ -496,8 +497,12 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
           block(theme.path, bx, 0.015, bz, 1, 0.035, 1);
           if (random() > 0.85) block(theme.earth, bx + 0.24, 0.039, bz - 0.2, 0.13, 0.016, 0.12);
         } else if (random() > 0.975) {
-          block(theme.leaf[1], bx, 0.14, bz, 0.08, 0.28, 0.08);
-          block(region === 5 ? '#f8faf2' : '#f6e5a0', bx, 0.31, bz, 0.22, 0.11, 0.22);
+          if (region >= 10 && region <= 12) {
+            block(theme.stone, bx, 0.08, bz, 0.32, 0.16, 0.24);
+          } else {
+            block(theme.leaf[1], bx, 0.14, bz, 0.08, 0.28, 0.08);
+            block(region === 5 ? '#f8faf2' : '#f6e5a0', bx, 0.31, bz, 0.22, 0.11, 0.22);
+          }
         }
       }
     }
@@ -511,13 +516,13 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
       const cz = (bridge.minZ + bridge.maxZ) / 2;
       for (let plank = 0; plank < count; plank++) {
         const offset = -length / 2 + (plank + 0.5) * length / count;
-        block('#c79559', cx + (horizontal ? offset : 0), 0.085, cz + (horizontal ? 0 : offset),
+        block(region >= 10 ? theme.stone : '#c79559', cx + (horizontal ? offset : 0), 0.085, cz + (horizontal ? 0 : offset),
           horizontal ? length / count - 0.025 : width, 0.17, horizontal ? depth : length / count - 0.025);
       }
       for (const side of [-1, 1]) {
         for (let post = 0; post <= Math.ceil(length / 2); post++) {
           const offset = -length / 2 + post * length / Math.ceil(length / 2);
-          block('#ab7947', cx + (horizontal ? offset : side * width / 2), 0.48,
+          block(region >= 10 ? theme.trunk : '#ab7947', cx + (horizontal ? offset : side * width / 2), 0.48,
             cz + (horizontal ? side * depth / 2 : offset), 0.18, 0.96, 0.18);
         }
       }
@@ -534,12 +539,83 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
       if (Math.abs(bx - layout.cottage.x) < radius + 3.5 && Math.abs(bz - layout.cottage.z - 1) < radius + 4) return false;
       return !obstacles.some((p) => Math.abs(bx - p.x) < p.hx + radius + 0.5 && Math.abs(bz - p.z) < p.hz + radius + 0.5);
     };
+    const regionalLandmark = (bx: number, bz: number) => {
+      if (region === 8) {
+        block(theme.stone, bx, 0.2, bz, 4, 0.4, 3.4);
+        block('#fff0d4', bx, 1.65, bz, 1.8, 2.9, 1.8);
+        block(theme.leaf[2], bx, 1.8, bz, 1.9, 0.45, 1.9);
+        block(theme.water, bx, 3.35, bz, 1.2, 0.65, 1.2);
+        block(theme.path, bx, 3.8, bz, 2.3, 0.25, 2.3);
+        for (const side of [-1, 1]) {
+          block(theme.leaf[2], bx + side * 1.5, 0.7, bz, 0.3, 1.1, 0.3);
+          block(theme.leaf[2], bx + side * 1.5, 0.8, bz, 0.8, 0.25, 0.3);
+        }
+      } else if (region === 9) {
+        for (let tier = 0; tier < 4; tier++) {
+          block(theme.stone, bx, 0.35 + tier * 0.7, bz, 4 - tier * 0.7, 0.7, 3.4 - tier * 0.6);
+          block(theme.leaf[1], bx - 1.5 + tier * 0.25, 0.72 + tier * 0.7, bz - 0.9, 0.45, 0.09, 0.6);
+        }
+        block(theme.path, bx, 3.1, bz, 1.3, 0.65, 1);
+        block(theme.earth, bx, 3.05, bz + 0.51, 0.6, 0.6, 0.04);
+        for (let step = 0; step < 5; step++) {
+          block(theme.path, bx, 0.15 + step * 0.33, bz + 1.55 - step * 0.22, 0.65, 0.3, 0.3);
+        }
+      } else if (region === 10) {
+        for (let tier = 0; tier < 4; tier++) {
+          block(theme.stone, bx, 0.35 + tier * 0.7, bz, 4 - tier * 0.6, 0.7, 3.4 - tier * 0.5);
+        }
+        block(theme.water, bx, 2.82, bz, 1.55, 0.08, 1.25);
+        for (const side of [-1, 1]) {
+          block(theme.earth, bx + side * 0.95, 2.95, bz, 0.35, 0.35, 1.55);
+          block(theme.earth, bx, 2.95, bz + side * 0.7, 1.7, 0.35, 0.3);
+        }
+      } else if (region === 11) {
+        block(theme.stone, bx, 1.25, bz, 3.8, 2.5, 3.2);
+        block(theme.trunk, bx, 2.65, bz, 4, 0.3, 3.4);
+        for (const side of [-1, 1]) {
+          block(theme.leaf[0], bx + side, 1.6, bz + 1.61, 0.8, 0.65, 0.04);
+          block(theme.trunk, bx + side, 3.45, bz, 0.14, 1.4, 0.14);
+          block(theme.leaf[2], bx + side, 4.2, bz, 0.4, 0.25, 0.4);
+        }
+        block(theme.leaf[0], bx, 0.8, bz + 1.62, 0.7, 1.6, 0.06);
+        block(theme.trunk, bx, 2, bz - 1.62, 2.4, 0.35, 0.08);
+      } else if (region === 12) {
+        block(theme.trunk, bx, 0.2, bz, 4, 0.4, 3.4);
+        for (let tier = 0; tier < 5; tier++) {
+          const span = Math.sqrt(1 - (tier / 5) ** 2);
+          block(tier === 1 ? theme.water : theme.stone, bx, 0.6 + tier * 0.42, bz,
+            3.8 * span, 0.44, 3.2 * span);
+        }
+        block(theme.trunk, bx, 0.8, bz + 1.56, 1, 1.25, 0.2);
+        block(theme.leaf[2], bx, 2.8, bz, 0.12, 0.8, 0.12);
+        block(theme.water, bx + 0.35, 3.1, bz, 0.7, 0.4, 0.08);
+      } else if (region === 13) {
+        block(theme.stone, bx, 1.1, bz, 3.8, 2.2, 3.2);
+        block(theme.trunk, bx, 0.9, bz + 1.61, 0.9, 1.8, 0.04);
+        for (const side of [-1, 1]) for (const end of [-1, 1]) {
+          const tx = bx + side * 1.4;
+          const tz = bz + end * 1.05;
+          block(theme.stone, tx, 1.8, tz, 1.15, 3.6, 1.15);
+          const roofColor = theme.leaf[(side + end + 4) % 3];
+          for (let tier = 0; tier < 3; tier++) {
+            block(roofColor, tx, 3.7 + tier * 0.3, tz, 1.2 - tier * 0.35, 0.3, 1.2 - tier * 0.35);
+          }
+          block(theme.path, tx, 4.65, tz, 0.08, 0.6, 0.08);
+          block(roofColor, tx + 0.22, 4.82, tz, 0.45, 0.24, 0.05);
+        }
+        for (let merlon = 0; merlon < 5; merlon++) {
+          block(theme.stone, bx - 1.6 + merlon * 0.8, 2.45, bz + 1.4, 0.4, 0.5, 0.4);
+        }
+      }
+    };
     for (let landmark = 0; landmark < 24; landmark++) {
       const bx = bounds.minX + 5 + random() * (bounds.maxX - bounds.minX - 10);
       const bz = bounds.minZ + 5 + random() * (bounds.maxZ - bounds.minZ - 10);
       if (!clear(bx, bz, 2.6)) continue;
       const height = 2.5 + region * 0.25;
-      if (region === 3) {
+      if (region >= 8) {
+        regionalLandmark(bx, bz);
+      } else if (region === 3) {
         for (let tier = 0; tier < 4; tier++) block(theme.stone, bx, 0.5 + tier, bz, 4 - tier * 0.85, 1, 4 - tier * 0.85);
       } else if (region === 7) {
         for (const side of [-1, 1]) block('#eee6c9', bx + side * 1.4, 2, bz, 0.7, 4, 0.7);
@@ -558,8 +634,47 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
       const bz = Math.round((bounds.minZ + random() * (bounds.maxZ - bounds.minZ)) * 2) / 2;
       if (!clear(bx, bz, 1.05)) continue;
       const height = 1.7 + random() * 1.1;
-      obstacles.push({ x: bx, z: bz, hx: 0.43, hz: 0.43 });
-      if (region === 3) {
+      obstacles.push({ x: bx, z: bz, hx: region >= 8 ? 1 : 0.43, hz: region >= 8 ? 1 : 0.43 });
+      if (region === 8) {
+        if (index % 3 === 0) {
+          block(theme.leaf[2], bx, 0.65, bz, 0.28, 1.3, 0.28);
+          for (const side of [-1, 1]) {
+            block(theme.leaf[2], bx + side * 0.45, 0.7, bz, 0.8, 0.22, 0.24);
+            block(theme.leaf[2], bx + side * 0.75, 1, bz, 0.22, 0.7, 0.24);
+          }
+        } else {
+          block(theme.trunk, bx, height / 2, bz, 0.38, height, 0.38);
+          block(theme.leaf[0], bx, height, bz, 2.6, 0.2, 0.65);
+          block(theme.leaf[1], bx, height + 0.16, bz, 0.65, 0.2, 2.6);
+          block(theme.earth, bx + 0.2, height - 0.25, bz, 0.4, 0.4, 0.4);
+        }
+      } else if (region === 9) {
+        block(theme.trunk, bx, height / 2, bz, 0.6, height, 0.6);
+        block(theme.leaf[0], bx, height + 0.2, bz, 2.6, 0.7, 2.6);
+        block(theme.leaf[1], bx, height + 0.8, bz, 1.7, 0.6, 1.7);
+        for (const side of [-1, 1]) block(theme.leaf[2], bx + side, height * 0.6, bz + 0.6, 0.12, height, 0.12);
+      } else if (region === 10) {
+        block(theme.earth, bx, height / 2, bz, 0.9, height, 0.9);
+        block(theme.stone, bx + 0.6, height * 0.3, bz + 0.4, 0.7, height * 0.6, 0.7);
+        block(theme.leaf[0], bx, height + 0.04, bz, 0.75, 0.08, 0.75);
+      } else if (region === 11) {
+        block(theme.trunk, bx, 0.35, bz, 1.8, 0.7, 1.8);
+        block(theme.stone, bx, 1.3, bz, 0.7, 1.6, 0.7);
+        block(theme.leaf[0], bx, 2.1, bz, 1.7, 0.35, 0.6);
+        block(theme.leaf[2], bx, 2.6, bz, 0.12, 0.7, 0.12);
+      } else if (region === 12) {
+        block(theme.earth, bx, 0.025, bz, 1.8, 0.05, 1.8);
+        for (const side of [-1, 1]) {
+          block(theme.stone, bx + side * 0.9, 0.2, bz, 0.3, 0.4, 1.8);
+          block(theme.stone, bx, 0.2, bz + side * 0.9, 1.8, 0.4, 0.3);
+        }
+      } else if (region === 13) {
+        block(theme.stone, bx, 0.3, bz, 1.6, 0.6, 1.6);
+        block(theme.trunk, bx, height / 2 + 0.5, bz, 0.16, height, 0.16);
+        for (let stripe = 0; stripe < 3; stripe++) {
+          block(theme.leaf[stripe], bx + 0.5, height + 0.35 - stripe * 0.24, bz, 1, 0.24, 0.08);
+        }
+      } else if (region === 3) {
         block(theme.leaf[0], bx, 1.3, bz, 0.65, 2.6, 0.65);
         block(theme.leaf[1], bx + 0.65, 1.4, bz, 0.7, 0.45, 0.45);
         block(theme.leaf[1], bx + 0.95, 1.8, bz, 0.4, 1.1, 0.45);
@@ -589,7 +704,7 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
       const bz = bounds.minZ + random() * (bounds.maxZ - bounds.minZ);
       if (!clear(bx, bz, 0.5)) continue;
       const size = 0.4 + random() * 0.65;
-      if (index < 110) {
+      if (index < 110 || (region >= 10 && region <= 12)) {
         block(theme.stone, bx, size * 0.3, bz, size, size * 0.6, size * 0.8);
         block(theme.stone, bx + 0.18, size * 0.64, bz - 0.08, size * 0.6, size * 0.25, size * 0.55);
         obstacles.push({ x: bx, z: bz, hx: size / 2, hz: size * 0.4 });
@@ -597,34 +712,38 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
         for (let petal = 0; petal < 3; petal++) {
           const fx = bx + petal * 0.27;
           const fz = bz + (petal % 2) * 0.25;
-          block('#6e9950', fx, 0.17, fz, 0.06, 0.34, 0.06);
-          block(index % 2 ? '#f4c575' : '#e8a9b9', fx, 0.37, fz, 0.22, 0.14, 0.22);
-          block('#fff0b7', fx, 0.45, fz, 0.1, 0.03, 0.1);
+          block(region === 8 ? theme.leaf[2] : '#6e9950', fx, 0.17, fz, 0.06, 0.34, 0.06);
+          block(region >= 8 ? theme.leaf[index % 3] : index % 2 ? '#f4c575' : '#e8a9b9', fx, 0.37, fz, 0.22, 0.14, 0.22);
+          block(region >= 8 ? theme.path : '#fff0b7', fx, 0.45, fz, 0.1, 0.03, 0.1);
         }
       }
     }
     const { x: cottageX, z: cottageZ } = layout.cottage;
-    block('#e8d6a8', cottageX, 1.15, cottageZ, 3.6, 2.3, 3);
-    block('#9c714e', cottageX, 0.15, cottageZ, 4, 0.3, 3.4);
-    for (let roof = 0; roof < 4; roof++) block(region === 5 ? '#e5eeeb' : '#aa6d50', cottageX, 2.42 + roof * 0.3, cottageZ, 4.4 - roof * 0.95, 0.35, 3.8);
-    block('#8d6546', cottageX, 0.9, cottageZ + 1.51, 0.8, 1.8, 0.04);
-    block('#eed38b', cottageX + 0.25, 0.9, cottageZ + 1.55, 0.09, 0.09, 0.05);
-    for (const wx of [cottageX - 1.15, cottageX + 1.15]) {
-      block('#faf0d2', wx, 1.45, cottageZ + 1.53, 0.72, 0.78, 0.06);
-      block('#92bec2', wx, 1.45, cottageZ + 1.58, 0.51, 0.56, 0.06);
-      block('#faf0d2', wx, 1.45, cottageZ + 1.63, 0.07, 0.58, 0.03);
+    if (region >= 8) {
+      regionalLandmark(cottageX, cottageZ);
+    } else {
+      block('#e8d6a8', cottageX, 1.15, cottageZ, 3.6, 2.3, 3);
+      block('#9c714e', cottageX, 0.15, cottageZ, 4, 0.3, 3.4);
+      for (let roof = 0; roof < 4; roof++) block(region === 5 ? '#e5eeeb' : '#aa6d50', cottageX, 2.42 + roof * 0.3, cottageZ, 4.4 - roof * 0.95, 0.35, 3.8);
+      block('#8d6546', cottageX, 0.9, cottageZ + 1.51, 0.8, 1.8, 0.04);
+      block('#eed38b', cottageX + 0.25, 0.9, cottageZ + 1.55, 0.09, 0.09, 0.05);
+      for (const wx of [cottageX - 1.15, cottageX + 1.15]) {
+        block('#faf0d2', wx, 1.45, cottageZ + 1.53, 0.72, 0.78, 0.06);
+        block('#92bec2', wx, 1.45, cottageZ + 1.58, 0.51, 0.56, 0.06);
+        block('#faf0d2', wx, 1.45, cottageZ + 1.63, 0.07, 0.58, 0.03);
+      }
+      block('#a58a72', cottageX + 1.1, 3.2, cottageZ - 0.75, 0.55, 1.3, 0.55);
+      for (let fence = 0; fence < 6; fence++) {
+        const fx = cottageX - 2.5 + fence;
+        block('#b79564', fx, 0.52, cottageZ + 4, 0.16, 1.05, 0.16);
+        if (fence < 5) for (const fy of [0.35, 0.75]) block('#c6a774', fx + 0.5, fy, cottageZ + 4, 1, 0.12, 0.12);
+      }
+      for (let crop = 0; crop < 6; crop++) {
+        block(theme.earth, cottageX - 1.8 + crop * 0.65, 0.04, cottageZ + 2.8, 0.45, 0.08, 1);
+        block('#82a250', cottageX - 1.8 + crop * 0.65, 0.25, cottageZ + 2.8, 0.35, 0.35, 0.7);
+      }
     }
-    block('#a58a72', cottageX + 1.1, 3.2, cottageZ - 0.75, 0.55, 1.3, 0.55);
     obstacles.push({ x: cottageX, z: cottageZ, hx: 2, hz: 1.7 });
-    for (let fence = 0; fence < 6; fence++) {
-      const fx = cottageX - 2.5 + fence;
-      block('#b79564', fx, 0.52, cottageZ + 4, 0.16, 1.05, 0.16);
-      if (fence < 5) for (const fy of [0.35, 0.75]) block('#c6a774', fx + 0.5, fy, cottageZ + 4, 1, 0.12, 0.12);
-    }
-    for (let crop = 0; crop < 6; crop++) {
-      block(theme.earth, cottageX - 1.8 + crop * 0.65, 0.04, cottageZ + 2.8, 0.45, 0.08, 1);
-      block('#82a250', cottageX - 1.8 + crop * 0.65, 0.25, cottageZ + 2.8, 0.35, 0.35, 0.7);
-    }
     for (const position of layout.challenges) {
       block(theme.stone, position.x, 0.16, position.z, 1.2, 0.32, 1.2);
       block('#eee4c9', position.x, 0.38, position.z, 0.86, 0.14, 0.86);
@@ -635,7 +754,25 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
       const bx = bounds.minX + random() * (bounds.maxX - bounds.minX);
       const bz = bounds.minZ + random() * (bounds.maxZ - bounds.minZ);
       if (!clear(bx, bz, 1)) continue;
-      if (animal % 4 !== 0) {
+      if (region === 11 || region === 12) {
+        block(theme.stone, bx, 0.6, bz, 1, 0.5, 1.3);
+        block(theme.water, bx, 1, bz, 0.6, 0.4, 0.7);
+        block(theme.leaf[2], bx, 1.5, bz, 0.09, 0.7, 0.09);
+        for (const side of [-1, 1]) for (const end of [-1, 1]) {
+          block(theme.trunk, bx + side * 0.6, 0.3, bz + end * 0.43, 0.3, 0.6, 0.4);
+        }
+      } else if (region === 8 || region === 10) {
+        block(theme.leaf[2], bx, 0.3, bz, 0.8, 0.4, 0.6);
+        for (const side of [-1, 1]) {
+          block(theme.trunk, bx + side * 0.2, 0.56, bz + 0.25, 0.1, 0.18, 0.1);
+          for (const end of [-1, 1]) block(theme.leaf[2], bx + side * 0.6, 0.15, bz + end * 0.3, 0.6, 0.15, 0.13);
+        }
+      } else if (region === 9) {
+        block(theme.leaf[0], bx, 0.35, bz, 0.5, 0.7, 0.6);
+        block(theme.leaf[2], bx, 0.75, bz + 0.2, 0.4, 0.4, 0.4);
+        block(theme.path, bx, 0.7, bz + 0.45, 0.2, 0.15, 0.25);
+        block(theme.water, bx, 0.23, bz - 0.5, 0.3, 0.15, 0.7);
+      } else if (animal % 4 !== 0) {
         block('#f5f0d9', bx, 0.75, bz, 0.9, 0.7, 1.3);
         block('#c3b39a', bx, 0.8, bz + 0.76, 0.48, 0.5, 0.5);
         block('#434e48', bx - 0.15, 0.91, bz + 1.02, 0.07, 0.08, 0.03);
@@ -650,7 +787,8 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
       }
     }
     for (const [color, data] of batches) {
-      const mat = material(color);
+      const mat = material(color, region === 10 && (color === theme.water || color === '#ffd178')
+        ? { emissive: color, emissiveIntensity: 0.35 } : {});
       staticMaterials.push(mat);
       const instances = new THREE.InstancedMesh(box, mat, data.length / 6);
       for (let index = 0; index < data.length; index += 6) {
@@ -964,7 +1102,7 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
   }
 
   function setRegion(index: number) {
-    const region = Math.max(0, Math.min(THEMES.length - 1, Math.floor(Number.isFinite(index) ? index : 0)));
+    const region = Math.max(0, Math.min(REGIONS.length - 1, Math.floor(Number.isFinite(index) ? index : 0)));
     clearInput();
     clearVictory();
     solved.clear();
@@ -992,7 +1130,7 @@ export function createWorld(container: HTMLElement, callbacks: WorldCallbacks): 
   return {
     setRegion,
     setAvatar(skinId) {
-      const colors = SKINS[skinId] || SKINS.explorer;
+      const colors = (REGIONS.find(region => region.skin === skinId) ?? REGIONS[0]).skinColors;
       shirt.color.set(colors[0]);
       pants.color.set(colors[1]);
       hair.color.set(colors[2]);

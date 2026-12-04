@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { REGIONS, totalSolved, unlockedRegion } from './progress';
+import { totalSolved, unlockedRegion } from './progress';
+import { REGIONS, TOTAL_CHALLENGES } from './regions';
 import type { GameInterface, InterfaceCallbacks, InterfaceState } from './types';
 import { FESTIVALS } from './festivals';
 import { createFestivalStage } from './festival-stage';
@@ -11,12 +12,6 @@ type Pointer = { action: string; startY: number; lastY: number; scrolling: boole
 const COLORS = {
   ink: '#203c32', muted: '#536a5c', cream: '#fff9e9', forest: '#285d45',
   green: '#dcebc8', line: '#b7c5a5', gold: '#f4c970', danger: '#a24632',
-};
-const AVATARS: Record<string, readonly [string, string, string]> = {
-  explorer: ['#ecaa4a', '#466d79', '#624833'], forester: ['#57905f', '#68574a', '#715336'],
-  miner: ['#839bab', '#4b5969', '#e5b54d'], adventurer: ['#df7957', '#65556f', '#694731'],
-  mage: ['#9977c2', '#615076', '#876047'], frost: ['#8ecad8', '#627c9a', '#d8c8a9'],
-  mushroom: ['#cd7474', '#6f7e5d', '#78573d'], royal: ['#6e83ba', '#4d507b', '#e3b64f'],
 };
 const DIRECTIONS: Record<string, readonly [number, number]> = {
   'move:up': [0, -1], 'move:down': [0, 1], 'move:left': [-1, 0], 'move:right': [1, 0],
@@ -174,7 +169,7 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
   const actionPositions = new Map<string, Rect>();
   const scrollActions = new Set<string>();
   function avatar(skin: string, x: number, y: number, scale = 3): void {
-    const [shirt, pants, hair] = AVATARS[skin] ?? AVATARS.explorer;
+    const [shirt, pants, hair] = (REGIONS.find(region => region.skin === skin) ?? REGIONS[0]).skinColors;
     const pixel = (px: number, py: number, w: number, h: number, color: string) => {
       ctx.fillStyle = color;
       ctx.fillRect(x + px * scale, y + py * scale, w * scale, h * scale);
@@ -213,7 +208,7 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
     box(card, 'rgba(255,249,233,0.93)');
     blockers.push(card);
     text(region.name, left + 14, top + 10, 20, COLORS.ink, 800);
-    text(`${roundSolved.length}/6 ${replay ? 'träningsfrågor' : 'kristaller'}   ·   ${totalSolved(state.progress)}/48 totalt`, left + 14, top + 40, compact ? 12 : 14, COLORS.muted);
+    text(`${roundSolved.length}/6 ${replay ? 'träningsfrågor' : 'kristaller'}   ·   ${totalSolved(state.progress)}/${TOTAL_CHALLENGES} totalt`, left + 14, top + 40, compact ? 12 : 14, COLORS.muted);
     text(`Fest: ${FESTIVALS[state.progress.region].name}`, left + 14, top + 64, compact ? 12 : 13, COLORS.forest, 700);
     const barWidth = card.w - 28;
     ctx.fillStyle = '#c9d7bb';
@@ -328,7 +323,7 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
       });
       y += Math.ceil(REGIONS.length / columns) * (ch + gap);
     } else if (state.screen === 'map') {
-      y = wrap(`${totalSolved(state.progress)} av 48 kristaller lyser. Samla sex på varje plats för att öppna nästa!`, x, y, w, 18, COLORS.muted) + 18;
+      y = wrap(`${totalSolved(state.progress)} av ${TOTAL_CHALLENGES} kristaller lyser. Samla sex på varje plats för att öppna nästa!`, x, y, w, 18, COLORS.muted) + 18;
       button('replay', 'Spela området igen', { x, y, w, h: 48 }, { primary: true, disabled: state.progress.solved[state.progress.region].length !== 6, accessible: `Spela området igen: ${REGIONS[state.progress.region].name}, med nya frågor` });
       y += 60;
       y = wrap(state.progress.solved[state.progress.region].length === 6 ? `Sex nya frågor i ${REGIONS[state.progress.region].name}. Dina upplåsta områden och kläder finns kvar.` : 'Lös områdets sex kristaller först. Sedan kan du spela det igen med nya frågor.', x, y, w, 16, COLORS.muted) + 18;
@@ -357,7 +352,7 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
         ['Gå nära en kristall', 'Matteutmaningen öppnas automatiskt när du kommer nära. Ingen extra knapp behövs! På pekskärm skriver du med spelets sifferknappar. Välj Kolla svaret eller tryck Enter på ett anslutet tangentbord.'],
         ['Ta det i din takt', 'Ledtrådar hjälper dig vidare och det är helt okej att prova igen. Välj Öva matte för att träna utan att samla kristaller.'],
         ['Spela en plats igen', 'När du har klarat en plats kan du återvända via kartan och välja Spela området igen. Alla sex kristaller får nya frågor, men dina kläder och upplåsta platser finns kvar.'],
-        ['En resa med 48 kristaller', 'Sex lösta kristaller öppnar nästa plats och en ny klädsel. Karta visar din resa. Kläder låter dig byta stil. Framstegen sparas automatiskt i den här webbläsaren.'],
+        [`En resa med ${TOTAL_CHALLENGES} kristaller`, 'Sex lösta kristaller öppnar nästa plats och en ny klädsel. Karta visar din resa. Kläder låter dig byta stil. Framstegen sparas automatiskt i den här webbläsaren.'],
         ['Lugn musik', 'Mjuka toner och ett svagt vindbrus börjar när du spelar. Ljudknappen stänger av både musik och ljudeffekter. Allt ljud pausas när appen ligger i bakgrunden.'],
         ['Pausa när du vill', 'Öppna en meny för att pausa spelet. Stäng med krysset eller Escape.'],
       ];
@@ -368,16 +363,16 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
     } else if (state.screen === 'celebration') {
       const region = state.progress.region;
       const festival = FESTIVALS[region];
-      const finished = !state.celebrationReplay && region === REGIONS.length - 1 && totalSolved(state.progress) === 48;
+      const finished = !state.celebrationReplay && region === REGIONS.length - 1 && totalSolved(state.progress) === TOTAL_CHALLENGES;
       const next = REGIONS[region + 1];
-      y = wrap(state.celebrationReplay ? `${REGIONS[region].name} klarat igen!` : finished ? 'Alla 48 kristaller lyser!' : 'Sex kristaller – dags för fest!', x, y, w, 28, COLORS.forest, 800) + 12;
+      y = wrap(state.celebrationReplay ? `${REGIONS[region].name} klarat igen!` : finished ? `Alla ${TOTAL_CHALLENGES} kristaller lyser!` : 'Sex kristaller – dags för fest!', x, y, w, 28, COLORS.forest, 800) + 12;
       y = wrap(festival.name, x, y, w, 24, COLORS.forest, 800) + 8;
       y = wrap(festival.description, x, y, w, 19) + 14;
       y = reserveStage(x, y, w, true);
       if (state.celebrationReplay) {
         y = wrap('Sex nya frågor lösta! Dina kläder och upplåsta platser finns kvar.', x, y, w, 19) + 12;
       } else if (finished) {
-        y = wrap('Du är Himmelstornets mattehjälte! Alla åtta platser firar dig. Fortsätt utforska eller spela en plats igen.', x, y, w, 20) + 14;
+        y = wrap(`Du är hela äventyrets mattehjälte! Alla ${REGIONS.length} platser firar dig här i ${REGIONS[region].name}. Fortsätt utforska eller spela en plats igen.`, x, y, w, 20) + 14;
       } else if (next) {
         y = wrap(`Upplåst: ${next.name} och ${next.skinName}!`, x, y, w, 21, COLORS.ink, 800) + 12;
         avatar(next.skin, x + w / 2 - 24, y, 3);
@@ -524,7 +519,7 @@ export function createInterface(container: HTMLElement, callbacks: InterfaceCall
     }
     semantics.setAttribute('aria-label', state?.screen === 'play' ? 'Spelkontroller' : 'Öppen spelmeny');
     const announcement = state?.screen === 'problem' && state.problem ? `${state.practice ? 'Övning. ' : ''}${state.problem.title}. ${state.problem.prompt} ${state.feedback === 'correct' ? `Rätt! ${state.problem.explanation} ${rewardMeaning()} ${FESTIVALS[state.progress.region].cheers[state.practice ? 0 : state.rewardSerial % 2]}` : state.feedback === 'wrong' ? 'Inte riktigt. Försök igen, eller be om en ledtråd.' : ''}${state.hint ? ` Ledtråd: ${state.problem.hint}` : ''}` :
-      state?.screen === 'error' ? state.error : state?.screen === 'celebration' ? `${state.celebrationReplay ? `${REGIONS[state.progress.region].name} klarat igen! Dina upplåsta kläder finns kvar.` : state.progress.region === REGIONS.length - 1 ? 'Alla 48 kristaller lyser! Du är en mattehjälte!' : `${REGIONS[state.progress.region + 1].name} och ${REGIONS[state.progress.region + 1].skinName} är upplåsta!`} ${FESTIVALS[state.progress.region].name}. ${FESTIVALS[state.progress.region].description}` :
+      state?.screen === 'error' ? state.error : state?.screen === 'celebration' ? `${state.celebrationReplay ? `${REGIONS[state.progress.region].name} klarat igen! Dina upplåsta kläder finns kvar.` : state.progress.region === REGIONS.length - 1 ? `Alla ${TOTAL_CHALLENGES} kristaller lyser! Du är en mattehjälte!` : `${REGIONS[state.progress.region + 1].name} och ${REGIONS[state.progress.region + 1].skinName} är upplåsta!`} ${FESTIVALS[state.progress.region].name}. ${FESTIVALS[state.progress.region].description}` :
       `${state?.screen === 'map' ? 'Karta. ' : state?.screen === 'wardrobe' ? 'Dina äventyrskläder. ' : state?.screen === 'help' ? 'Så spelar du. ' : ''}${state?.toast ?? ''}`;
     if (live.textContent !== announcement) live.textContent = announcement;
   }

@@ -1,6 +1,7 @@
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHALLENGES_PER_REGION, REGIONS, activeSolved, completeChallenge, createProgress, loadProgress, saveProgress, startReplay, totalSolved, unlockedRegion } from './progress';
+import { activeSolved, completeChallenge, createProgress, loadProgress, saveProgress, startReplay, totalSolved, unlockedRegion } from './progress';
+import { CHALLENGES_PER_REGION, REGIONS, TOTAL_CHALLENGES } from './regions';
 import { generateProblem } from './math';
 
 const ids = Array.from({ length: 6 }, (_, index) => `crystal-${index}`);
@@ -33,7 +34,7 @@ test('starts with one region, no rewards, and the explorer skin', () => {
   assert.equal(progress.region, 0);
   assert.equal(progress.skin, 'explorer');
   assert.equal(progress.sound, true);
-  assert.equal(progress.solved.length, 8);
+  assert.equal(progress.solved.length, REGIONS.length);
   assert.ok(progress.solved.every(region => region.length === 0));
   assert.equal(unlockedRegion(progress), 0);
   assert.equal(totalSolved(progress), 0);
@@ -42,8 +43,6 @@ test('starts with one region, no rewards, and the explorer skin', () => {
   assert.equal(progress.solved[1].length, 0, 'region arrays must not alias');
   assert.equal(createProgress().solved[0].length, 0, 'new games must not alias');
   assert.equal(CHALLENGES_PER_REGION, 6);
-  assert.deepEqual(REGIONS.map(region => region.name), ['Ängsmarken', 'Björkskogen', 'Stenbergen', 'Ökenbyn', 'Kristallgrottan', 'Snöriket', 'Svampöarna', 'Himmelstornet']);
-  assert.deepEqual(REGIONS.map(region => region.skin), ['explorer', 'forester', 'miner', 'adventurer', 'mage', 'frost', 'mushroom', 'royal']);
 });
 
 test('only the sixth unique crystal unlocks the next region and never travels automatically', () => {
@@ -64,24 +63,24 @@ test('only the sixth unique crystal unlocks the next region and never travels au
   assert.equal(totalSolved(progress), 6);
 });
 
-test('all 48 rewards are unique by region and the final reward finishes the game once', () => {
+test('all rewards are unique by region and only the final world finishes the game', () => {
   const progress = createProgress();
-  for (let region = 0; region < 8; region++) {
+  for (let region = 0; region < REGIONS.length; region++) {
     assert.equal(unlockedRegion(progress), region);
     progress.region = region;
     for (let challenge = 0; challenge < 6; challenge++) {
       assert.deepEqual(completeChallenge(progress, ids[challenge]), {
         firstSolve: true,
         levelUp: challenge === 5,
-        finished: region === 7 && challenge === 5,
+        finished: region === REGIONS.length - 1 && challenge === 5,
       });
       assert.equal(progress.region, region);
       assert.equal(totalSolved(progress), region * 6 + challenge + 1);
       assert.deepEqual(completeChallenge(progress, ids[challenge]), { firstSolve: false, levelUp: false, finished: false });
     }
   }
-  assert.equal(unlockedRegion(progress), 7);
-  assert.equal(totalSolved(progress), 48);
+  assert.equal(unlockedRegion(progress), REGIONS.length - 1);
+  assert.equal(totalSolved(progress), TOTAL_CHALLENGES);
 });
 
 test('rejects invalid IDs and attempts to solve a locked or invalid region', () => {
@@ -89,7 +88,7 @@ test('rejects invalid IDs and attempts to solve a locked or invalid region', () 
   for (const id of ['', 'crystal-6', 'crystal--1', 'crystal-00', 'crystal-1-extra', ' crystal-1 ', '0', '__proto__']) {
     assert.deepEqual(completeChallenge(progress, id), { firstSolve: false, levelUp: false, finished: false });
   }
-  for (const region of [-1, 1, 7, 8, 0.5, NaN]) {
+  for (const region of [-1, 1, REGIONS.length - 1, REGIONS.length, 0.5, NaN]) {
     progress.region = region;
     assert.deepEqual(completeChallenge(progress, ids[0]), { firstSolve: false, levelUp: false, finished: false });
   }
@@ -167,7 +166,7 @@ test('normalizes duplicate rewards, impossible future progress, region, and lock
 
 test('accepts each earned skin, even when revisiting an earlier region', () => {
   const progress = createProgress();
-  for (let region = 0; region < 8; region++) {
+  for (let region = 0; region < REGIONS.length; region++) {
     progress.region = 0;
     progress.skin = REGIONS[region].skin;
     assert.equal(saveProgress(progress), true);
@@ -211,12 +210,12 @@ test('saving invalid state fails; normalization does not mutate live state', () 
 test('replays give six changed questions without losing unlocks or duplicating rewards', () => {
   const progress = createProgress();
   progress.seed = 123;
-  for (let region = 0; region < 8; region++) {
+  for (let region = 0; region < REGIONS.length; region++) {
     progress.region = region;
     ids.forEach(id => completeChallenge(progress, id));
   }
   progress.skin = 'royal';
-  for (let region = 0; region < 8; region++) {
+  for (let region = 0; region < REGIONS.length; region++) {
     progress.region = region;
     let previousSeed = progress.seed;
     for (let round = 0; round < 8; round++) {
@@ -229,8 +228,8 @@ test('replays give six changed questions without losing unlocks or duplicating r
         assert.equal(completeChallenge(progress, ids[challenge]).firstSolve, false);
       }
       assert.deepEqual(activeSolved(progress), ids);
-      assert.equal(unlockedRegion(progress), 7);
-      assert.equal(totalSolved(progress), 48);
+      assert.equal(unlockedRegion(progress), REGIONS.length - 1);
+      assert.equal(totalSolved(progress), TOTAL_CHALLENGES);
       assert.equal(progress.skin, 'royal');
       previousSeed = replay.seed;
     }
@@ -270,4 +269,48 @@ test('legacy saves and malformed replay data retain earned progress', () => {
     assert.equal(restored.skin, 'forester');
     assert.equal(restored.replays[0], null);
   }
+});
+
+test('completed eight-world saves keep outfits and replays and open the new coast', () => {
+  const legacy = {
+    version: 1, seed: 91234, region: 7, skin: 'royal', sound: false,
+    solved: Array.from({ length: 8 }, () => [...ids]),
+    replays: Array.from({ length: 8 }, (_, region) => region === 7 ? { seed: 678, solved: [ids[0], ids[3]] } : null),
+  };
+  data.set(storageKey, JSON.stringify(legacy));
+  const loaded = loadProgress();
+  assert.equal(loaded.seed, legacy.seed);
+  assert.equal(loaded.region, 7);
+  assert.equal(loaded.skin, 'royal');
+  assert.equal(loaded.sound, false);
+  assert.deepEqual(loaded.solved.slice(0, 8), legacy.solved);
+  assert.deepEqual(loaded.replays.slice(0, 8), legacy.replays);
+  assert.equal(totalSolved(loaded), 48);
+  assert.equal(unlockedRegion(loaded), 8);
+  assert.ok(loaded.solved.slice(8).every(entries => entries.length === 0));
+  assert.ok(loaded.replays.slice(8).every(replay => replay === null));
+  loaded.region = 8;
+  assert.equal(completeChallenge(loaded, ids[0]).firstSolve, true);
+  assert.equal(saveProgress(loaded), true);
+  const restored = loadProgress();
+  assert.deepEqual(restored, loaded);
+  assert.equal(totalSolved(restored), 49);
+});
+
+test('unfinished eight-world saves retain their current questions without unlocking the expansion', () => {
+  const legacy = {
+    version: 1, seed: 123, region: 1, skin: 'forester', sound: true,
+    solved: Array.from({ length: 8 }, (_, region) => region === 0 ? [...ids] : region === 1 ? [ids[2]] : []),
+  };
+  const originalQuestion = generateProblem(1, 4, legacy.seed);
+  data.set(storageKey, JSON.stringify(legacy));
+  const loaded = loadProgress();
+  assert.equal(loaded.region, 1);
+  assert.equal(loaded.skin, 'forester');
+  assert.equal(unlockedRegion(loaded), 1);
+  assert.equal(totalSolved(loaded), 7);
+  assert.deepEqual(loaded.solved.slice(0, 8), legacy.solved);
+  assert.deepEqual(generateProblem(loaded.region, 4, loaded.seed), originalQuestion);
+  loaded.region = 8;
+  assert.equal(completeChallenge(loaded, ids[0]).firstSolve, false);
 });

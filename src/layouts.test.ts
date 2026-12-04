@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { containsPoint, distanceToPath, getRegionLayout, isTerrainWalkable } from './layouts';
+import { CHALLENGES_PER_REGION, REGIONS } from './regions';
 
-for (let region = 0; region < 8; region++) {
+for (let region = 0; region < REGIONS.length; region++) {
   test(`region ${region}: connected roads, clear spawn and reachable objectives`, () => {
     const layout = getRegionLayout(region);
     const { bounds, spawn, cottage } = layout;
     assert.ok(bounds.maxX - bounds.minX >= 60 && bounds.maxX - bounds.minX <= 90);
     assert.ok(bounds.maxZ - bounds.minZ >= 60 && bounds.maxZ - bounds.minZ <= 90);
-    assert.deepEqual(layout.challenges.map(target => target.id), Array.from({ length: 6 }, (_, i) => `crystal-${i}`));
+    assert.deepEqual(layout.challenges.map(target => target.id), Array.from({ length: CHALLENGES_PER_REGION }, (_, i) => `crystal-${i}`));
     const walkable = (x: number, z: number) => isTerrainWalkable(layout, x, z) &&
       !(Math.abs(x - cottage.x) < 2.35 && Math.abs(z - cottage.z) < 2.05);
     assert.ok(walkable(spawn.x, spawn.z));
@@ -23,6 +24,18 @@ for (let region = 0; region < 8; region++) {
         assert.ok(walkable(x, z), `road blocked at ${x}, ${z}`);
         assert.ok(walkable(x + (az === bz ? 0 : 1), z + (ax === bx ? 0 : 1)), 'road has room for navigation grid');
         assert.ok(walkable(x - (az === bz ? 0 : 1), z - (ax === bx ? 0 : 1)), 'road has room on both sides');
+      }
+    }
+    for (const bridge of layout.bridges) {
+      assert.ok(layout.water.some(water =>
+        bridge.minX <= water.maxX && bridge.maxX >= water.minX &&
+        bridge.minZ <= water.maxZ && bridge.maxZ >= water.minZ), 'bridges cross a channel');
+      const horizontal = bridge.maxX - bridge.minX > bridge.maxZ - bridge.minZ;
+      const cx = (bridge.minX + bridge.maxX) / 2;
+      const cz = (bridge.minZ + bridge.maxZ) / 2;
+      for (const side of [-1, 0, 1]) {
+        assert.ok(walkable(cx + (horizontal ? 0 : side), cz + (horizontal ? side : 0)),
+          'bridge deck has safe avatar clearance');
       }
     }
     const width = bounds.maxX - bounds.minX + 1;
@@ -61,9 +74,9 @@ for (let region = 0; region < 8; region++) {
   });
 }
 
-test('all eight regions have independently arranged routes and rivers', () => {
-  const layouts = Array.from({ length: 8 }, (_, index) => getRegionLayout(index));
-  assert.equal(new Set(layouts.map(layout => JSON.stringify(layout.paths))).size, 8);
-  assert.equal(new Set(layouts.map(layout => JSON.stringify(layout.water))).size, 8);
-  assert.equal(new Set(layouts.map(layout => JSON.stringify(layout.challenges))).size, 8);
+test('all catalog regions have independently arranged routes and rivers', () => {
+  const layouts = REGIONS.map((_, index) => getRegionLayout(index));
+  assert.equal(new Set(layouts.map(layout => JSON.stringify(layout.paths))).size, REGIONS.length);
+  assert.equal(new Set(layouts.map(layout => JSON.stringify(layout.water))).size, REGIONS.length);
+  assert.equal(new Set(layouts.map(layout => JSON.stringify(layout.challenges))).size, REGIONS.length);
 });

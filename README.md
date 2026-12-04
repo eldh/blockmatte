@@ -68,7 +68,7 @@ CI anger `BASE_PATH=/blockmatte/`, så både JavaScript, CSS och favicon fungera
 - Decimalsvar kan skrivas med komma eller punkt. Skriv endast talet, utan enhet. Tryck **Enter** eller **Kolla svaret**. På iPad och andra pekskärmar finns ett inbyggt siffertangentbord med komma, sudda och rensa. Systemtangentbordet öppnas inte. Frågan kan scrollas medan sifferknapparna ligger kvar, även i liggande mobilvy.
 - **Ljud på/av** styr både effekter och ett eget, lugnt ljudlandskap med glesa pianoliknande toner, mjuka ackord och svagt vindbrus. Musiken startar efter första interaktionen och pausas när appen ligger i bakgrunden. Ingen musik eller inspelning från Minecraft används.
 - **Fira dina framsteg:** rätta svar får en liten animerad blockmaskot, en områdesspecifik ljudsignatur och konfetti när du återvänder till världen. Förklaringen visas före belöningen och du kan fortsätta direkt.
-- **Sex kristaller blir en fest:** varje område har ett eget finalnummer och kartan visar vad som väntar. Fårdisco, kycklingbalett, morotsraketer, kaktusdans, kristallkarusell, pingvinparty, studssvampar och en konfettidrake följer med på resan. Även en avslutad träningsrunda får en fest, utan att låsa upp samma belöningar igen.
+- **Sex kristaller blir en fest:** varje område har ett eget finalnummer och kartan visar vad som väntar. Fårdisco, kycklingbalett, morotsraketer, kaktusdans, kristallkarusell, pingvinparty, studssvampar och en konfettidrake följs av krabbkonga, banandans, vulkanpopcorn, robotbal, månkaninernas teparty och en enhörningsrevy. Även en avslutad träningsrunda får en fest, utan att låsa upp samma belöningar igen.
 - Firandet kräver inga snabba svar eller felfria sviter. Systeminställningen **Minska rörelse** visar stilla maskoter i stället för animationer och stänger av segerkonfettin i världen.
 
 | Område | Matematik |
@@ -81,23 +81,30 @@ CI anger `BASE_PATH=/blockmatte/`, så både JavaScript, CSS och favicon fungera
 | Snöriket | Bråk av antal, tid och pengar |
 | Svampöarna | Decimaltal, längdenheter, omkrets och area |
 | Himmelstornet | Talmönster, proportionalitet, medelvärde och flerstegsproblem |
+| Korallkusten | Bråk, volymenheter och fördelning i flera steg |
+| Djungeltemplet | Procent, rabatter och kartskala |
+| Vulkanön | Rektangel- och triangelarea, volym och sammansatta ytor |
+| Robotstaden | Talmaskiner, växande mönster och omvända beräkningar |
+| Månbasen | Tid, sträcka, hastighet och resor med flera etapper |
+| Regnbågsslottet | Kombinationer, handskakningar, hela förpackningar och kluriga slutsatser |
 
-48 uppdragsmallar med varierande tal. Alla uppgifter är fristående textproblem: spelaren väljer själv räknesätt och matteuppställning, utan ett färdigt räkneuttryck i frågan. Frivilliga ledtrådar hjälper vidare, och efter rätt svar visas en förklaring av uträkningen. Varje område innehåller ett klurigare resonemangsproblem. Ordningen går från lågstadiet till mellanstadiet; ingen påstådd automatisk bedömning av barnets skolnivå.
+84 uppdragsmallar med varierande tal i 14 världar. Alla uppgifter är fristående textproblem: spelaren väljer själv räknesätt och matteuppställning, utan ett färdigt räkneuttryck i frågan. Frivilliga ledtrådar hjälper vidare, och efter rätt svar visas en förklaring av uträkningen. Varje område innehåller ett klurigare resonemangsproblem. Ordningen går från lågstadiet till mellanstadiet; ingen påstådd automatisk bedömning av barnets skolnivå.
 
 ## Sparning och teknik
 
-Framsteg, slumpfrö, träningsrundor, valt område, ljudinställning och utseende sparas i `localStorage` under `blockmatte-save-v1`. Äldre sparningar läses utan att förlora framsteg. Ingen data skickas till någon spelserver. Sparningen gäller bara aktuell webbläsare och adress; lokal utveckling och den publicerade sidan har separata sparningar. Rensad webbplatsdata tar bort framstegen. Om lagring är blockerad fortsätter spelet i minnet och visar att sparning inte fungerar.
+Framsteg, slumpfrö, träningsrundor, valt område, ljudinställning och utseende sparas i `localStorage` under `blockmatte-save-v1`. Äldre sparningar från åtta världar utökas automatiskt till fjorton utan att förlora framsteg eller pågående träningsrundor. Har du redan klarat Himmelstornet kan du fortsätta till Korallkusten via kartan. Ingen data skickas till någon spelserver. Sparningen gäller bara aktuell webbläsare och adress; lokal utveckling och den publicerade sidan har separata sparningar. Rensad webbplatsdata tar bort framstegen. Om lagring är blockerad fortsätter spelet i minnet och visar att sparning inte fungerar.
 
-- `src/layouts.ts`: åtta områdeslayouter; samma terrängdefinition används för grafik, vatten, broar och framkomlighet.
+- `src/regions.ts`: gemensam katalog för världar, kläder, färger och uppdragsantal.
+- `src/layouts.ts`: fjorton områdeslayouter; samma terrängdefinition används för grafik, vatten, broar och framkomlighet.
 - `src/world.ts`: ortografisk top-down-värld, instansritade block, kollisionskontroll, klickvägar, hopp, automatiska kristaller och mjukt följande kamera.
 - `src/camera-pan.ts`: begränsningar som prioriterar figurens synlighet och mjukt, begränsat motstånd vid dragning.
 - `src/interface.ts`: WebGL-renderat gränssnitt med pekstyrning och scrollbara menyer. Text och paneler rasteriseras till en textur enbart när de ändras och komponeras med världen i WebGL.
-- `src/festival-stage.ts`: åtta originalbyggda blockmaskotar i en separat, klippt WebGL-scen; återanvända resurser och tidsbegränsade animationer.
+- `src/festival-stage.ts`: fjorton originalbyggda blockmaskotar i en separat, klippt WebGL-scen; områdets maskotar skapas först när de behövs, med återanvända resurser och tidsbegränsade animationer.
 - `src/festivals.ts`: områdenas festnamn, försmak och uppmuntran.
 - `src/math.ts`: deterministiska uppgifter, ledtrådar, förklaringar och strikt svarstolkning.
 - `src/answer.ts`: inmatning och redigering från spelets siffertangentbord.
 - `src/soundscape.ts`: procedurgenererad originalmusik och effekter via en gemensam Web Audio-graf, med tyst start och bakgrundspaus.
-- `src/progress.ts`: områden, upplåsning, belöningar och validerad sparning. Befintliga sparningar fungerar även efter uppdateringen.
+- `src/progress.ts`: upplåsning, belöningar, validerad sparning och migration från åtta till fjorton världar.
 - `src/main.ts`: kopplingen mellan värld, gränssnitt, matematik och progression.
 - `src/style.css`: endast helskärmsyta, osynliga tillgänglighetskontroller och felmeddelande när WebGL saknas.
 

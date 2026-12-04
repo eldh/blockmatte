@@ -5,8 +5,8 @@ import { generateProblem, checkAnswer } from './math';
 import { editAnswer } from './answer';
 import { enterAction } from './keyboard';
 import { createSoundscape } from './soundscape';
+import { REGIONS } from './regions';
 import {
-  REGIONS,
   loadProgress,
   saveProgress,
   unlockedRegion,

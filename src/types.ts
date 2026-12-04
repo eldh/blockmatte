@@ -17,6 +17,7 @@ export interface Region {
   color: string;
   skin: string;
   skinName: string;
+  skinColors: [string, string, string];
 }
 
 export interface Progress {
